@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>교과서로 읽는 근·현대</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 교실의 칠판 옆 교과서 — 또렷하고 친절하게, 중학생이 한눈에 흐름을 잡도록
+   IDEA: 교과서의 '주제 번호 탭'과 연표 띠를 그대로 옮긴 인터랙티브 교과서 펼침면
+   PICTURE: 네 중단원이 겹쳐 흐르는 스윔레인 연표 + 사건마다 바뀌는 역사 지도
+   COLOUR and TYPE: 교과서 표지의 남색과 분홍, 중단원별 장미·보라·청록·황토 / Black Han Sans 제목, Noto Sans KR 본문, Gowun Batang 사료
+   LAYOUT: 왼쪽 사건 카드 · 가운데 연표와 주제별 정리 · 오른쪽 지도 (좁으면 위아래로) */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f1ea,#0f131b);--card:light-dark(#ffffff,#171d29);--card2:light-dark(#faf8f3,#1c2331);--ink:light-dark(#1d2230,#e9e6df);--mut:light-dark(#5d6474,#a3a9b6);--line:light-dark(#e3ddd0,#2a3243);
+ --navy:#1b2a5c;--pink:#e8737f;--p1:#c8414f;--p2:#6a4593;--p3:#17708f;--p4:#b47a12;
+ --sea:light-dark(#dce8ee,#14212b);--land:light-dark(#ece6d8,#262c36);--kor:light-dark(#f6e3bd,#3d3524);--bord:light-dark(#b7ab92,#4b5260);--tag:light-dark(#f1ece2,#232b3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.hd{background:var(--navy);color:#fff;padding:12px max(2vw,14px);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.logo{width:46px;height:46px;border-radius:12px;background:var(--pink);display:grid;place-items:center;font:30px "Black Han Sans";color:var(--navy);flex:none}
+.hd h1{margin:0;font:400 25px/1.1 "Black Han Sans",sans-serif;letter-spacing:.5px}
+.hd p{margin:2px 0 0;font-size:13px;opacity:.82}
+.srch{margin-left:auto;position:relative;width:min(340px,100%)}
+.srch input{width:100%;height:42px;border-radius:21px;border:1px solid #ffffff40;background:#ffffff18;color:#fff;padding:0 16px 0 40px;font:16px "Noto Sans KR"}
+.srch input::placeholder{color:#ffffffb0}
+.srch svg{position:absolute;left:14px;top:12px}
+.res{position:absolute;top:46px;left:0;right:0;background:var(--card);color:var(--ink);border-radius:12px;box-shadow:0 12px 30px #0004;z-index:20;max-height:360px;overflow:auto;display:none}
+.res button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;padding:9px 14px;border-bottom:1px solid var(--line)}
+.res button:hover,.res button.on{background:var(--tag)}
+.res b{font-weight:700}.res small{color:var(--mut)}
+.parts{display:flex;gap:8px;padding:10px max(2vw,14px);background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;scroll-snap-type:x mandatory}
+.pt{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:9px;border:2px solid var(--line);background:var(--card2);border-radius:14px;padding:6px 14px 6px 7px;min-height:48px;text-align:left}
+.pt i{font:normal 18px/32px "Black Han Sans";width:32px;height:32px;border-radius:9px;color:#fff;text-align:center;flex:none}
+.pt b{display:block;font-size:14px;line-height:1.25}.pt small{display:block;color:var(--mut);font-size:12px}
+.pt.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.wrap{display:grid;grid-template-columns:340px minmax(0,1fr) 380px;gap:14px;padding:14px max(2vw,14px);max-width:1680px;margin:0 auto;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+/* 사건 카드 */
+.ev-h{color:#fff;padding:14px 16px 16px;background:var(--c)}
+.ev-top{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.ev-top span{background:#ffffff2a;border-radius:20px;padding:2px 10px}
+.nav{margin-left:auto;display:flex;gap:6px}
+.nav button{border:0;background:#ffffff26;color:#fff;border-radius:10px;height:34px;min-width:44px;padding:0 10px;font-size:13px}
+.nav button:hover{background:#ffffff40}
+.ev-y{font:400 40px/1 "Black Han Sans";margin:12px 0 4px}
+.ev-t{font:700 21px/1.3 "Noto Sans KR";margin:0;text-wrap:balance}
+.ev-k{margin:8px 0 0;font-size:14px;opacity:.93}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:11px 4px;min-height:44px;font-size:14px;color:var(--mut);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--ink);font-weight:700;border-color:var(--c)}
+.ev-b{padding:14px 16px 18px}
+.ev-b ul{margin:0;padding-left:18px}.ev-b li{margin:0 0 7px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--tag);border-radius:20px;padding:3px 11px;font-size:13px}
+button.chip{min-height:34px}button.chip:hover{border-color:var(--c,var(--pink))}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.box{margin-top:14px;border-radius:12px;padding:11px 13px;background:var(--card2);border:1px solid var(--line);font-size:14px}
+.box h4{margin:0 0 4px;font-size:13px;color:var(--c)}
+.think{border-left:4px solid var(--pink)}
+.src{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px;background:var(--card2)}
+.src h4{margin:0 0 6px;font-size:14px}
+.src blockquote{margin:0;font:16px/1.75 "Gowun Batang",serif;white-space:pre-line}
+.src .fr{margin-top:6px;font-size:12.5px;color:var(--mut);text-align:right}
+.src .nt{margin-top:8px;font-size:13px;color:var(--mut);border-top:1px dashed var(--line);padding-top:6px}
+.per{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin:0 0 10px;background:var(--card2)}
+.per h4{margin:0;font-size:16px}.per p{margin:2px 0 6px;font-size:13px;color:var(--mut)}
+.per .now{font-size:14px;border-left:3px solid var(--c);padding-left:9px}
+.per button.more{margin-top:6px;border:0;background:none;color:var(--c);padding:4px 0;font-size:13px;font-weight:700}
+.empty{color:var(--mut);font-size:14px}
+/* 가운데 */
+.sec{padding:14px 16px}
+.sec-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.sec-h h2{margin:0;font:400 22px "Black Han Sans"}
+.sec-h small{color:var(--mut);font-size:13px}
+.lane{position:relative;height:300px}
+.lane>svg{position:absolute;inset:0;width:100%;height:100%}
+.lane .d{cursor:pointer}
+.tip{position:absolute;pointer-events:none;background:var(--navy);color:#fff;font-size:13px;border-radius:8px;padding:4px 9px;white-space:nowrap;transform:translate(-50%,-130%);display:none;z-index:3}
+.vt{display:flex;gap:6px;padding:0 16px;border-bottom:1px solid var(--line);overflow-x:auto}
+.vt button{border:0;background:none;padding:10px 14px;min-height:44px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;flex:none}
+.vt button.on{color:var(--ink);border-color:var(--pink)}
+.tg{margin:0 0 18px}
+.tg-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}
+.tg-n{flex:none;color:#fff;border-radius:10px;padding:4px 9px 3px;text-align:center;line-height:1.1}
+.tg-n small{display:block;font-size:10px}.tg-n b{font:400 22px "Black Han Sans"}
+.tg-h h3{margin:0;font-size:17px}.tg-h p{margin:1px 0 0;font-size:13.5px;color:var(--mut)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cd{border:1.5px solid var(--line);background:var(--card2);border-radius:12px;padding:8px 10px 9px;text-align:left;min-height:72px;position:relative}
+.cd:hover{border-color:var(--c)}
+.cd.on{background:var(--c);color:#fff;border-color:var(--c)}
+.cd .y{font:400 17px "Black Han Sans";color:var(--c)}.cd.on .y{color:#fff}
+.cd .t{display:block;font-size:14px;line-height:1.35;font-weight:500}
+.cd .th{position:absolute;top:9px;right:9px}
+.xt{font-size:12.5px;color:var(--mut);margin:8px 0 0}
+.thm{display:grid;grid-template-columns:200px repeat(var(--n),minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.thm>div{padding:9px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.thm .hh{background:var(--card2);font-weight:700;font-size:13.5px;color:#fff}
+.thm .rh h4{margin:0;font-size:15px}.thm .rh p{margin:3px 0 0;font-size:12.5px;color:var(--mut);line-height:1.45}
+.thm .cell{display:flex;flex-direction:column;gap:5px;align-items:stretch}
+.tc{border:1px solid var(--line);background:var(--card2);border-radius:9px;padding:4px 8px;text-align:left;font-size:13px;line-height:1.35;min-height:36px}
+.tc b{color:var(--c);font-weight:700;margin-right:4px}
+.tc.on{background:var(--c);color:#fff}.tc.on b{color:#fff}
+.ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.pc{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card2)}
+.pc.hl{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink)}
+.pc h4{margin:0;font-size:16px}.pc>p{margin:1px 0 8px;font-size:13px;color:var(--mut)}
+.pc ol{margin:0;padding:0;list-style:none}
+.pc li button{display:flex;gap:8px;width:100%;text-align:left;border:0;background:none;padding:5px 0;font-size:13.5px;line-height:1.4;border-top:1px dashed var(--line)}
+.pc li button b{flex:none;font:400 14px "Black Han Sans";color:var(--c);min-width:42px}
+/* 지도 */
+.mp-h{padding:14px 16px 6px}
+.mp-h h2{margin:0;font:400 22px "Black Han Sans"}
+.mp-h p{margin:2px 0 0;font-size:13.5px;color:var(--mut)}
+.fig{position:relative;aspect-ratio:var(--ar,1);max-height:62vh;margin:0 auto;width:100%}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 16px;font-size:12.5px;color:var(--mut)}
+.lg span{display:inline-flex;align-items:center;gap:5px}
+.cap{margin:0 16px 14px;font-size:13.5px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.foot{max-width:1680px;margin:0 auto;padding:0 max(2vw,14px) 24px;font-size:12.5px;color:var(--mut)}
+.intro{max-width:1280px;margin:0 auto;padding:18px max(2vw,14px) 10px}
+.in-hero{background:var(--navy);color:#fff;border-radius:20px;padding:clamp(20px,3vw,34px);margin-bottom:14px}
+.in-hero h2{margin:0 0 8px;font:400 clamp(28px,4vw,42px)/1.1 "Black Han Sans";color:#fff}
+.in-hero p{margin:0;max-width:70ch;font-size:16.5px;opacity:.92}
+.what{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.5vw,24px);margin-bottom:16px}
+.wd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.wdc{border:1px solid var(--line);background:var(--card2);border-radius:14px;padding:14px 16px}
+.wdc .hj{font:700 40px/1 "Gowun Batang",serif;color:var(--navy);margin-bottom:8px}
+:root[data-theme=dark] .wdc .hj{color:var(--pink)}
+.wdc b{display:block;font-size:15.5px;margin-bottom:4px}.wdc p{margin:0;font-size:14.5px}
+.wdc.eq{background:var(--navy);color:#fff;border-color:var(--navy)}
+.eqs{font:400 24px/1.2 "Black Han Sans"!important;margin:6px 0 8px!important;color:var(--pink)}.eqs span{font-size:16px;color:#fff}
+.scale{margin:16px 0 4px}.sc-t{margin:0 0 6px;font-size:14.5px;font-weight:700}
+.bar{display:flex;height:30px;border-radius:8px;overflow:hidden;gap:1px}
+.bl{position:relative;height:36px;font-size:12px;color:var(--mut);margin-top:3px}.bl span{position:absolute;top:0;white-space:nowrap;border-left:1px solid var(--mut);padding-left:4px}.bl .r{right:0;top:18px;border:0;color:var(--ink);font-weight:700}@media(max-width:600px){.bl span:nth-child(2){display:none}}
+.zoom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.zc{border-left:6px solid var(--c);background:var(--card2);border-radius:10px;padding:8px 12px;font-weight:700;font-size:14.5px}
+.zc i{font:normal 400 18px "Black Han Sans";color:var(--c);margin-right:8px}.zc small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.chg{margin-top:16px}.chg h4{margin:0 0 8px;font-size:15.5px}
+.cg{display:grid;gap:6px}
+.cr{display:grid;grid-template-columns:150px minmax(0,1fr) 24px minmax(0,1fr);align-items:center;gap:8px;font-size:14px;border-bottom:1px dashed var(--line);padding:5px 0}
+.cr .a{color:var(--mut)}.cr .ar{color:var(--pink);font-weight:900;text-align:center}.cr .b{font-weight:700}
+@media(max-width:800px){.wd{grid-template-columns:minmax(0,1fr)}.zoom{grid-template-columns:minmax(0,1fr)}.cr{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr)}.cr b{grid-column:1/-1}}
+.why{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.wc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative}
+.wn{font:400 28px "Black Han Sans";color:var(--pink)}
+.wc h3{margin:2px 0 6px;font-size:17px}.wc p{margin:0;font-size:14.5px}
+.in-sub{font-size:18px;margin:22px 0 10px}
+.goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.gl{display:flex;gap:10px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:11px 13px;font-size:14px}
+.gl:hover{border-color:var(--c)}.gl i{font:normal 18px/32px "Black Han Sans";width:32px;height:32px;flex:none;border-radius:9px;background:var(--c);color:#fff;text-align:center}.gl b{display:block;color:var(--c)}
+.exam{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.5vw,26px)}
+.ex-h{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.ex-h>div:first-child{flex:1 1 380px}
+.ex-h h2{margin:0 0 6px;font:400 clamp(22px,3vw,30px)/1.2 "Black Han Sans"}.ex-h h2 em{font-style:normal;color:var(--pink)}
+.ex-h p{margin:0;font-size:15px}
+.big{background:var(--pink);color:var(--navy);border-radius:16px;padding:10px 20px;text-align:center;flex:none}
+.big b{font:400 54px/1 "Black Han Sans"}.big span{font-weight:700}.big small{display:block;font-size:13px;font-weight:700}
+.strip{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:18px 0 8px}
+.sq{border:0;border-radius:8px;color:#fff;padding:6px 0;text-align:center;line-height:1.1;min-height:48px;display:flex;flex-direction:column;justify-content:center}
+.sq b{font:400 17px "Black Han Sans"}.sq small{font-size:10px;opacity:.9}
+.sq.pre{background:var(--tag);color:var(--mut);border:1px dashed var(--line)}
+button.sq:hover{transform:translateY(-2px)}
+.lgd{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut)}.lgd i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.qgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start}
+.qcol{background:color-mix(in srgb,var(--c) 7%,var(--card));border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));border-radius:14px;padding:10px}
+.qh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.qh i{font:normal 18px/30px "Black Han Sans";width:30px;height:30px;flex:none;border-radius:8px;background:var(--c);color:#fff;text-align:center}
+.qh b{font-size:14.5px;line-height:1.25;flex:1}.qh span{font:400 20px "Black Han Sans";color:var(--c);flex:none}
+.qc{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 11px;margin:0 0 8px}
+.qc:hover{border-color:var(--c)}
+.qt{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mut)}.qt b{font:400 18px "Black Han Sans";color:var(--c);margin-right:2px}
+.qt span{border:1px solid var(--line);border-radius:10px;padding:0 7px}
+.qc h4{margin:4px 0 4px;font-size:15.5px}.qc h4 small{font-weight:400;color:var(--mut);font-size:12.5px}
+.qc p{margin:0 0 4px;font-size:13px;line-height:1.45}.qc .cl{color:var(--mut)}
+.qc .go{font-size:12.5px;font-weight:700;color:var(--c)}
+@media(max-width:1000px){.qgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.qgrid{grid-template-columns:minmax(0,1fr)}.strip{grid-template-columns:repeat(10,minmax(0,1fr))}.big b{font-size:42px}}
+[hidden]{display:none!important}
+@media(max-width:1250px){.wrap{grid-template-columns:330px minmax(0,1fr)}.mapP{grid-column:1/-1}.mapP .fig{max-width:620px}.side{position:static;max-height:none}}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}.cen{order:-1}.thm{grid-template-columns:minmax(0,1fr)}.thm .hh{display:none}.thm .cell::before{content:attr(data-l);font-size:12px;color:var(--mut)}.thm .cell:empty{display:none}.lane{height:300px}}
+@media(max-width:600px){.hd h1{font-size:21px}.srch{margin-left:0;width:100%}.ev-y{font-size:34px}}
+@media(prefers-reduced-motion:no-preference){.cd,.tc,.d{transition:background .18s,transform .18s}.lane circle.d:hover{transform-box:fill-box;transform-origin:center;transform:scale(1.35)}}
+</style>
+</head>
+<body>
+<header class="hd">
+ <div class="logo" aria-hidden="true">近</div>
+ <div><h1>교과서로 읽는 근·현대</h1><p>Ⅵ. 근·현대 사회로의 전환 · 개항 이전 조선(주제 41)부터 오늘날까지</p></div>
+ <div class="srch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+  <input id="q" type="search" placeholder="사건, 인물, 연도 검색 (예: 1919, 김구)" autocomplete="off" aria-label="사건, 인물, 연도 검색"><div class="res" id="res" role="listbox"></div></div>
+</header>
+<nav class="parts" id="parts" aria-label="중단원 선택"></nav>
+<section class="intro" id="intro" hidden></section>
+<main class="wrap">
+ <section class="panel side" id="detail" aria-live="polite"></section>
+ <section class="panel cen">
+  <div class="sec"><div class="sec-h"><h2>근·현대사 연표</h2><small id="laneSub">네 중단원을 한 줄씩 · 점을 누르면 사건으로 이동 · ← → 키로 이동</small></div>
+   <div class="lane" id="lane"><svg id="laneSvg" role="img" aria-label="중단원별 연표"></svg><div class="tip" id="tip"></div></div></div>
+  <div class="vt" role="tablist"><button data-v="cards" class="on">연표 카드(교과서 주제 순)</button><button data-v="themes">주제별 정리</button><button data-v="people">인물 사전</button></div>
+  <div class="sec" id="view"></div>
+ </section>
+ <section class="panel side mapP" id="mapP">
+  <div class="mp-h"><h2>시기별 역사 지도</h2><p id="mapSub"></p></div>
+  <div class="fig" id="fig"><svg id="map" role="img"></svg></div>
+  <div class="lg" id="lg"></div>
+  <p class="cap" id="cap"></p>
+ </section>
+</main>
+<p class="foot">교과서 VI단원(166~193쪽)과 V단원 주제 41(156~159쪽)의 본문·사료·지도를 바탕으로 만든 수업용 초안입니다. 지도의 해안선은 단순화했고, '보충'으로 표시한 장소와 일부 연도는 교과서 본문에 없는 수업 보충 정보입니다.</p>
+<script>
+const GEO={"156":["108,21.5 107.6,21.6 107.3,21.7 107,21.9 106.7,22 106.6,22.3 106.6,22.6 106.5,22.9 106.1,23 105.7,23 105.3,23.3 105,23.2 104.7,22.9 104.4,22.7 104,22.8 104,41.8 104.3,41.9 104.8,41.6 105.1,41.7 105.5,41.9 105.9,42 106.3,42.1 106.7,42.3 107.1,42.3 107.8,42.4 108.1,42.4 108.5,42.4 108.9,42.4 109.3,42.4 109.7,42.5 110.1,42.7 110.4,42.8 110.6,43 110.9,43.3 111.2,43.4 111.6,43.6 111.9,43.8 111.7,44 111.4,44.3 111.5,44.7 111.8,45 112,45.1 112.4,45.1 112.7,44.9 113,44.8 113.5,44.8 113.9,44.9 114.2,45 114.5,45.3 114.9,45.4 115.4,45.4 115.8,45.5 116.2,45.7 116.4,46.1 116.7,46.3 117.2,46.4 117.5,46.6 117.9,46.6 118.3,46.7 118.7,46.7 119.2,46.6 119.5,46.6 119.9,46.7 119.8,47 119.6,47.2 119.3,47.5 119,47.7 118.7,47.8 118.2,48 117.8,48 117.5,47.8 117.2,47.7 116.8,47.9 116.4,47.8 116.1,47.8 115.7,47.8 115.5,48.1 115.8,48.5 116,48.8 116.2,49.2 116.6,49.7 116.9,49.7 117.2,49.6 117.7,49.5 118.2,49.7 118.5,49.8 118.8,50 119.2,50 119.3,50.3 119.3,50.6 119.6,51 119.8,51.3 120.1,51.6 120.5,51.9 120.8,52.1 120.7,52.5 120.4,52.6 120.1,52.8 120.4,53 120.7,53.2 121,53.3 121.4,53.3 121.7,53.4 122.1,53.5 122.5,53.5 123,53.5 123.3,53.6 123.7,53.5 124.2,53.4 124.5,53.2 124.8,53.1 125.2,53.2 125.5,53 125.9,52.9 126.2,52.5 126.3,52.3 126.5,51.9 126.7,51.6 126.9,51.2 127.2,50.8 127.3,50.5 127.6,50.2 127.5,49.9 127.8,49.6 128.2,49.6 128.7,49.6 129.1,49.4 129.4,49.4 129.8,49.2 130,49 130.4,48.9 130.6,48.6 130.8,48.3 130.7,48 131,47.7 131.3,47.7 131.8,47.7 132.2,47.7 132.6,47.8 132.9,48 133.3,48.1 133.7,48.2 134.2,48.4 134.6,48.3 134.6,48 134.8,47.7 134.5,47.5 134.2,47.3 134.1,47 134,46.6 133.9,46.3 133.7,46 133.4,45.7 133.2,45.5 133.1,45.1 132.7,45.1 132.4,45.2 131.9,45.3 131.6,45.1 131.3,44.9 131,44.9 131.1,44.5 131.3,44.1 131.2,43.7 131.2,43.3 131.1,43.1 130.9,42.9 130.4,42.8 130.2,42.9 129.8,42.9 129.8,42.6 129.5,42.4 129.2,42.3 129,42.1 128.6,42 128.3,42 128.1,41.9 128.3,41.6 128,41.5 127.7,41.4 127.3,41.5 127,41.7 126.6,41.6 126.4,41.3 126.1,41.1 125.9,40.9 125.5,40.7 125.2,40.6 124.8,40.4 124.5,40.2 124.3,39.9 123.8,39.8 123.3,39.8 123,39.7 122.3,39.4 122.1,39.1 121.8,39 121.5,38.8 121.1,38.8 121.7,39.1 121.5,39.4 121.3,39.5 121.5,39.9 121.9,40 122.2,40.4 122.1,40.7 121.9,40.8 121.2,40.9 120.9,40.7 120.5,40.2 119.8,40 119.4,39.8 119.2,39.4 118.9,39.2 118.5,39.1 118.2,39.2 117.8,39.1 117.6,38.9 117.7,38.4 118,38.2 118.5,38.1 118.9,38 119.1,37.7 119,37.3 119.3,37.1 119.8,37.1 120.2,37.5 120.8,37.8 121,37.7 121.4,37.6 121.8,37.5 122.2,37.5 122.5,37.4 122.5,37.1 122.2,37 121.7,36.8 121.1,36.7 120.8,36.5 120.7,36.2 120.4,36 120.1,35.9 119.7,35.6 119.4,35.3 119.2,35 119.6,34.6 120,34.5 120.3,34.2 120.4,33.9 120.6,33.5 120.9,33 121,32.6 121.3,32.5 121.5,32.1 121.8,31.9 121.3,31.9 121,31.9 120.7,32.1 120.2,32 120.5,32 120.8,31.8 121.2,31.6 121.7,31.3 121.8,31.1 121.5,30.8 121,30.6 120.6,30.4 120.3,30.3 120.6,30.1 121.2,30.3 121.7,30 122.1,29.9 121.7,29.6 122,29.5 121.9,29.1 121.5,29.2 121.6,28.9 121.5,28.5 121.4,28.2 121,28.2 120.8,27.9 120.7,27.6 120.5,27.3 120.3,27.1 120.1,26.8 119.7,26.7 119.8,26.4 119.6,26.1 119.2,26.1 119.6,26 119.5,25.7 119.3,25.5 119,25.2 118.9,24.9 118.7,24.6 118.3,24.6 117.9,24.5 117.9,24.1 117.6,23.8 117.4,23.6 117,23.6 116.8,23.4 116.5,23 116.2,22.9 115.8,22.8 115.5,22.8 115.2,22.8 114.9,22.7 114.6,22.7 114.3,22.5 113.8,22.6 113.6,23 113.5,22.7 113.6,22.3 113.2,22.1 112.9,21.9 112.5,21.8 112.2,21.8 111.8,21.7 111.4,21.5 111,21.5 110.7,21.3 110.2,21 110.3,20.7 110.5,20.4 110.1,20.3 109.9,20.5 109.7,20.9 109.8,21.2 109.8,21.6 109.4,21.5 109.1,21.4 108.7,21.7 108.4,21.7 108,21.5"],"158":["121,22.6 120.9,22.3 120.8,21.9 120.6,22.3 120.3,22.6 120.2,23 120.1,23.3 120.1,23.6 120.6,24.5 120.8,24.7 121,25 121.4,25.2 121.7,25.2 121.9,25 121.8,24.6 121.7,24.3 121.6,23.9 121.5,23.4 121.3,23.1 121.2,22.8"],"392":["143.8,44.1 144.5,44 144.9,44 145.3,44.3 145.1,43.9 145.2,43.6 145.3,43.3 145.7,43.4 145.4,43.2 145,43 144.6,43 144.3,43 144,42.9 143.6,42.6 143.4,42.3 143.2,42 142.9,42.1 142.5,42.3 142.1,42.5 141.4,42.5 141,42.3 140.7,42.6 140.4,42.5 140.5,42.1 140.9,42 140.5,41.7 140.3,41.5 140,41.7 140.1,42.1 139.8,42.3 139.9,42.6 140.1,42.7 140.4,43 140.4,43.3 140.8,43.2 141.1,43.2 141.4,43.4 141.4,43.8 141.7,44 141.7,44.4 141.8,44.7 141.7,45 141.7,45.4 142,45.4 142.4,45.1 142.7,44.8 143.1,44.5 143.5,44.3","131.2,33.6 131.5,33.6 131.5,33.3 131.9,33.3 132,32.9 131.7,32.6 131.6,32.2 131.5,31.9 131.3,31.4 131,31.4 130.9,31.1 130.7,31.5 130.6,31.2 130.2,31.3 130.3,31.6 130.2,31.9 130.4,32.2 130.6,32.6 130.4,33 130.2,33.1 130.3,32.8 129.9,32.7 129.7,32.9 130,32.9 129.7,33.2 129.8,33.4 130.2,33.6 130.5,33.8 130.8,33.9 131.1,33.7","134.4,34.3 134.6,34 134.6,33.7 134.3,33.5 134.2,33.3 133.8,33.5 133.3,33.4 133.2,33.1 132.9,32.8 132.6,32.9 132.5,33.3 132.1,33.3 132.5,33.6 132.8,33.9 133.1,34 133.5,34 133.8,34.3 134.2,34.3","141.2,41.4 141.4,41.1 141.4,40.7 141.7,40.5 141.9,40.1 142,39.7 141.9,39.2 141.7,39 141.5,38.6 141.1,38.3 140.9,38 141,37.7 141,37.1 140.8,36.9 140.6,36.5 140.6,36.1 140.9,35.7 140.5,35.5 140.4,35.2 140.1,35 139.9,35.4 140.1,35.6 139.8,35.5 139.7,35.1 139.3,35.3 139.1,35 138.9,34.6 138.9,35 138.6,35.1 138.3,34.9 138,34.6 137.5,34.7 137.1,34.6 136.9,34.9 136.6,34.8 136.8,34.5 136.5,34.3 136.3,34.1 136.1,33.8 135.7,33.5 135.4,33.6 135.2,33.9 135.1,34.3 135.4,34.5 135,34.6 134.6,34.8 134.3,34.7 134,34.5 133.6,34.5 133.2,34.3 132.8,34.3 132.4,34.4 132.2,34 131.8,34 131.3,34 130.9,34 130.9,34.4 131.3,34.4 131.6,34.6 132,34.8 132.3,35 132.6,35.3 132.9,35.5 133.4,35.5 133.7,35.5 134.2,35.5 134.9,35.7 135.2,35.8 135.6,35.5 135.9,35.6 136,36 136.3,36.3 136.6,36.6 136.8,37 136.8,37.4 137.2,37.5 137,37.2 137,36.9 137.5,36.9 137.9,37.1 138.2,37.2 138.6,37.4 138.8,37.7 139.3,38 139.4,38.3 139.6,38.6 139.8,38.9 139.9,39.2 140.1,39.6 139.9,39.9 140,40.3 140,40.7 140.3,40.8 140.3,41.2 140.6,41.2 140.7,40.9 141.1,40.9 141.3,41.2 140.8,41.1 140.9,41.5 141.2,41.4"],"408":["128.38,38.62 128.28,38.52 128.22,38.42 128.17,38.36 128.11,38.33 128.04,38.31 127.9,38.3 127.79,38.31 127.58,38.31 127.3,38.31 127.17,38.3 127.09,38.28 127.01,38.24 126.94,38.18 126.88,38.11 126.76,37.98 126.67,37.92 126.67,37.83 126.63,37.78 126.57,37.8 126.37,37.88 126.2,37.83 126.16,37.76 126.05,37.87 125.94,37.87 125.77,37.99 125.69,37.96 125.58,37.81 125.45,37.73 125.36,37.72 125.31,37.84 125.1,37.88 125.03,37.92 125.19,38.04 125.25,38.06 125.16,38.09 125,38.08 124.91,38.11 124.78,38.1 124.69,38.13 124.88,38.23 124.88,38.3 124.97,38.48 125.07,38.56 125.31,38.66 125.42,38.68 125.49,38.68 125.55,38.69 125.49,38.73 125.42,38.75 125.3,38.74 125.17,38.81 125.16,38.87 125.41,39.29 125.37,39.43 125.36,39.53 125.18,39.58 125.1,39.59 124.87,39.7 124.78,39.76 124.73,39.65 124.64,39.61 124.61,39.72 124.56,39.79 124.4,39.87 124.35,39.91 124.38,40 124.39,40.1 124.48,40.18 124.71,40.32 124.77,40.38 124.89,40.46 125,40.47 125.07,40.55 125.19,40.59 125.32,40.64 125.42,40.66 125.54,40.74 125.59,40.78 125.65,40.78 125.69,40.84 125.78,40.87 125.87,40.89 125.99,40.9 126.07,40.97 126.14,41.08 126.26,41.14 126.33,41.23 126.41,41.32 126.49,41.36 126.54,41.5 126.58,41.59 126.7,41.69 126.79,41.72 126.85,41.75 126.95,41.77 127.01,41.74 127.06,41.69 127.13,41.61 127.18,41.53 127.27,41.52 127.42,41.48 127.52,41.48 127.69,41.44 127.92,41.46 128.01,41.45 128.11,41.39 128.2,41.43 128.26,41.51 128.29,41.61 128.18,41.7 128.13,41.77 128.08,41.84 128.03,41.9 128.04,41.99 128.16,42.01 128.31,42.03 128.43,42.01 128.63,42.02 128.75,42.04 128.84,42.04 128.92,42.04 129.08,42.14 129.14,42.17 129.2,42.22 129.22,42.31 129.32,42.41 129.42,42.44 129.48,42.41 129.57,42.39 129.63,42.44 129.7,42.45 129.75,42.6 129.77,42.71 129.78,42.78 129.84,42.89 129.86,42.96 129.94,43 130.02,42.96 130.08,42.97 130.15,42.92 130.24,42.89 130.25,42.74 130.29,42.69 130.36,42.63 130.45,42.58 130.53,42.54 130.55,42.48 130.62,42.42 130.66,42.33 130.64,42.27 130.57,42.29 130.46,42.3 130.32,42.21 130.24,42.18 130.18,42.1 130.07,42.04 130.01,41.99 129.93,41.9 129.88,41.81 129.76,41.71 129.69,41.6 129.68,41.49 129.76,41.39 129.77,41.3 129.71,41.12 129.74,40.93 129.71,40.86 129.34,40.73 129.25,40.66 129.11,40.49 128.94,40.43 128.84,40.36 128.7,40.32 128.61,40.2 128.51,40.13 128.39,40.09 128.3,40.04 128.11,40.03 127.97,40 127.87,39.9 127.57,39.78 127.53,39.7 127.55,39.56 127.55,39.46 127.52,39.38 127.46,39.4 127.38,39.3 127.4,39.21 127.5,39.18 127.58,39.14 127.7,39.12 127.79,39.08 127.97,38.9 128.12,38.82 128.25,38.74 128.33,38.68 128.38,38.62"],"410":["126.63,37.78 126.67,37.92 126.76,37.98 126.88,38.11 126.94,38.18 127.01,38.24 127.09,38.28 127.17,38.3 127.3,38.31 127.53,38.31 127.75,38.32 127.9,38.3 128.04,38.31 128.11,38.33 128.17,38.36 128.22,38.42 128.28,38.52 128.34,38.61 128.62,38.18 128.85,37.89 129.05,37.68 129.34,37.27 129.42,37.06 129.43,36.93 129.47,36.74 129.43,36.64 129.44,36.47 129.43,36.39 129.39,36.32 129.39,36.2 129.4,36.14 129.41,36.05 129.46,36.01 129.57,36.05 129.56,35.95 129.48,35.69 129.42,35.5 129.33,35.33 129.21,35.18 129.08,35.12 128.98,35.1 128.8,35.09 128.64,35.12 128.51,35.1 128.42,35.02 128.45,34.93 128.44,34.87 128.27,34.91 128.15,34.92 128.09,34.93 128.04,35.02 127.87,34.97 127.71,34.96 127.64,34.89 127.74,34.78 127.72,34.72 127.63,34.69 127.57,34.77 127.52,34.84 127.4,34.82 127.39,34.74 127.43,34.69 127.48,34.63 127.4,34.55 127.32,34.46 127.17,34.55 127.26,34.66 127.27,34.72 127.03,34.61 126.9,34.44 126.83,34.45 126.76,34.51 126.61,34.4 126.58,34.32 126.51,34.35 126.51,34.43 126.48,34.49 126.33,34.59 126.27,34.67 126.42,34.69 126.53,34.7 126.47,34.76 126.54,34.78 126.59,34.82 126.48,34.81 126.42,34.82 126.4,34.93 126.33,35.05 126.29,35.15 126.36,35.22 126.4,35.31 126.46,35.46 126.58,35.53 126.56,35.59 126.49,35.61 126.54,35.67 126.6,35.71 126.72,35.77 126.75,35.87 126.65,35.92 126.69,36.01 126.6,36.1 126.54,36.17 126.56,36.24 126.54,36.34 126.55,36.43 126.51,36.59 126.49,36.69 126.43,36.68 126.23,36.69 126.16,36.77 126.22,36.87 126.35,36.96 126.43,36.97 126.49,37.01 126.58,37.02 126.69,36.96 126.78,36.95 126.84,36.85 126.96,36.91 126.87,36.98 126.79,37.1 126.78,37.16 126.79,37.3 126.7,37.41 126.65,37.45 126.66,37.55 126.61,37.62 126.56,37.72 126.62,37.76","128.74,34.8 128.65,34.74 128.52,34.82 128.58,34.93 128.67,35.01 128.74,34.8","128.07,34.81 128.06,34.71 127.98,34.7 127.94,34.77 127.84,34.81 127.83,34.88 127.91,34.92 127.97,34.89 128.04,34.88 128.07,34.81","126.23,34.37 126.17,34.35 126.11,34.4 126.23,34.53 126.35,34.55 126.33,34.43 126.23,34.37","126.33,33.22 126.24,33.22 126.18,33.28 126.2,33.37 126.34,33.46 126.69,33.55 126.76,33.55 126.9,33.52 126.93,33.44 126.91,33.38 126.71,33.27 126.58,33.24 126.33,33.22"],"496":["104,49.2 104,50.2 104.3,50.3 105,50.4 105.4,50.5 105.7,50.4 106,50.4 106.4,50.3 106.7,50.3 107,50.1 107.6,50 107.9,49.7 108.2,49.5 108.5,49.3 108.9,49.3 109.2,49.3 109.8,49.2 110.2,49.2 110.5,49.2 110.8,49.2 111.2,49.3 111.5,49.4 111.9,49.4 112.4,49.5 112.7,49.5 113.1,49.6 113.3,49.9 113.7,50.1 114.1,50.2 114.4,50.3 114.9,50.2 115.3,50 115.6,49.9 115.9,50 116.3,50 116.6,49.7 116.4,49.4 116.2,49 116,48.7 115.8,48.3 115.6,48 115.8,47.7 116.2,47.9 116.7,47.9 117.1,47.8 117.5,47.7 117.8,48 118.2,48 118.5,48 118.8,47.8 119.1,47.6 119.4,47.4 119.7,47.1 119.9,46.8 119.6,46.6 119.2,46.6 118.8,46.8 118.4,46.7 117.9,46.6 117.5,46.6 117.3,46.4 116.9,46.4 116.6,46.3 116.3,46 116.1,45.7 115.8,45.5 115.2,45.4 114.9,45.4 114.6,45.4 114.3,45.1 113.9,44.9 113.7,44.8 113.3,44.8 112.7,44.9 112.4,45.1 111.9,45.1 111.6,44.8 111.4,44.4 111.6,44.1 111.9,43.8 111.6,43.6 111.2,43.4 110.9,43.3 110.6,43 110.3,42.7 109.9,42.6 109.4,42.5 109.1,42.4 108.7,42.4 108.3,42.4 107.8,42.4 107.3,42.4 106.9,42.3 106.6,42.2 105.9,42 105.6,41.9 105.2,41.7 104.9,41.6 104.5,41.7 104,41.8 104,49.1"],"643":["130.7,42.3 130.5,42.7 130.9,42.9 131.1,43.1 131.3,43.4 131.2,44 131.1,44.5 131,44.8 131.4,45 131.7,45.2 132,45.2 132.4,45.2 132.7,45.1 133,45.1 133.2,45.5 133.5,45.8 133.7,46 133.9,46.3 134,46.6 134.1,47 134.2,47.3 134.5,47.5 134.8,47.7 134.6,48 134.6,48.3 134.2,48.4 133.8,48.3 133.6,48.1 133.2,48.1 132.8,47.9 132.5,47.7 132.2,47.7 131.8,47.7 131.5,47.7 131.1,47.7 130.8,47.9 130.8,48.3 130.6,48.6 130.4,48.9 130,49 129.8,49.2 129.4,49.4 129.1,49.4 128.8,49.6 128.2,49.6 127.8,49.6 127.5,49.8 127.6,50.2 127.3,50.4 127.3,50.7 127,51 126.8,51.3 126.7,51.6 126.5,51.9 126.4,52.3 126.2,52.5 125.9,52.9 125.6,53.1 125.2,53.2 124.9,53.2 124.5,53.2 124.2,53.4 123.7,53.5 123.3,53.6 123,53.5 122.5,53.5 122.1,53.5 121.7,53.4 121.4,53.3 121,53.3 120.7,53.2 120.4,53 120.1,52.8 120.4,52.6 120.7,52.6 120.7,52.2 120.5,51.9 120.1,51.6 119.8,51.3 119.6,51 119.3,50.6 119.3,50.3 119.2,50 118.8,50 118.5,49.8 118.2,49.7 117.9,49.5 117.5,49.6 117,49.7 116.7,49.8 116.3,50 115.9,50 115.6,49.9 115.3,50 115,50.1 114.5,50.2 114.2,50.3 113.9,50.1 113.6,50 113.2,49.8 112.9,49.6 112.5,49.5 112.1,49.4 111.7,49.4 111.4,49.3 110.8,49.2 110.5,49.2 110.2,49.2 109.8,49.2 109.2,49.3 108.9,49.3 108.6,49.3 108.2,49.5 107.9,49.7 107.6,50 107.1,50 106.8,50.3 106.4,50.3 106,50.4 105.7,50.4 105.4,50.5 105.1,50.4 104.7,50.3 104.3,50.3 104,50.2 104,54 150,54 136.7,54 137,53.9 137.5,54 137.8,54 137.5,53.7 137.2,53.6 137.7,53.6 138.3,53.7 138.5,54 138.4,53.7 138.7,53.9 140.2,54 140.7,53.6 141,53.5 141.4,53.3 141.2,53 140.9,53.1 141.3,52.8 141.1,52.4 141.5,52.2 141.3,51.9 140.9,51.6 140.7,51.2 140.5,50.8 140.5,50.1 140.5,49.8 140.4,49.3 140.3,49 140.2,48.5 139.8,48.2 139.5,48 139.2,47.6 139,47.4 138.6,47.1 138.4,46.7 138.2,46.5 137.8,45.9 137.4,45.6 137.2,45.4 136.8,45.2 136.5,44.8 136.2,44.6 135.9,44.4 135.5,44 135.3,43.7 134.9,43.4 134.2,43 133.7,42.8 133.3,42.8 133,42.8 132.6,42.9 132.3,43.2 132,43.1 131.7,43.2 131.4,42.8 131,42.6 130.7,42.3","142.8,54 143.1,53.5 143.3,53.1 143.3,52.7 143.2,52.4 143.2,52 143.3,51.6 143.5,51.3 143.7,50.5 144.1,49.9 144.2,49.5 144.3,49.2 144.6,48.9 144.7,48.6 144.5,48.9 144.3,49.1 144,49.3 143.4,49.3 143,49.1 142.7,48.3 142.6,47.9 142.7,47.5 142.9,47.3 143.1,47 143.4,46.8 143.6,46.4 143.5,46.1 143.3,46.5 143.1,46.6 142.8,46.7 142.4,46.6 142.2,46.1 141.9,46.2 141.9,46.7 142,47 142,47.4 142,47.7 142.2,48 142,48.5 141.9,48.8 142,49.1 142.1,49.4 142.2,50.2 142.1,50.5 142.2,50.9 142.2,51.2 142,51.5 141.8,51.8 141.7,52.3 141.8,52.6 141.9,53 141.8,53.3 142.1,53.5 142.5,53.5 142.7,53.8","148.6,45.3 148.3,45.2 147.9,45 147.6,44.9 147.3,44.7 146.9,44.4 147.1,44.7 147.4,45 147.8,45.2 148.3,45.3 148.6,45.5"]};
+const PARTS=[
+ {n:1,ti:'근대 국가 수립을 위한 노력',span:'1860~1910',goal:'개항 이후 근대 국가를 건설하기 위한 노력을 파악할 수 있다.',c:'#c8414f'},
+ {n:2,ti:'국권 피탈과 극복',span:'1910~1945',goal:'국권을 빼앗긴 이후 전개된 민족 운동을 세계사적 관점에서 이해할 수 있다.',c:'#6a4593'},
+ {n:3,ti:'민주주의 발전',span:'1945~현재',goal:'한국의 민주화 과정에서 나타난 성과와 과제를 탐구할 수 있다.',c:'#17708f'},
+ {n:4,ti:'지속가능한 사회를 위한 과제',span:'1960~현재',goal:'지속가능한 사회를 위한 과제를 탐구하고, 과제 해결에 참여하는 자세를 기를 수 있다.',c:'#b47a12'}];
+const TOPICS={
+ 41:{p:1,ti:'개항 이전 조선의 상황',q:'흥선 대원군은 세도 정치가 낳은 폐단을 어떻게 수습했을까?',pg:'156~159',pre:'Ⅴ단원 · 도입'},
+ 42:{p:1,ti:'개항과 근대 국가 건설을 위한 노력',q:'개항 이후 근대 국가를 세우기 위한 노력은 어떻게 이뤄졌을까?',pg:'166~169',extra:'생각 쑥쑥 탐구: 근대 문물 수용의 빛과 그림자'},
+ 43:{p:1,ti:'국권을 잃은 대한 제국',q:'조선은 일본의 국권 침탈에 맞서 어떻게 저항했을까?',pg:'170~173',extra:'생각 쑥쑥 탐구: 우리 고유의 땅, 독도'},
+ 44:{p:2,ti:'3·1 운동과 대한민국 임시 정부',q:'3·1 운동은 이후 민족 운동에 어떤 영향을 끼쳤을까?',pg:'174~175'},
+ 45:{p:2,ti:'민족 운동의 새로운 모색',q:'3·1 운동 이후 변화한 일제의 통치 방식에 맞서 민족 운동은 어떻게 펼쳐졌을까?',pg:'176~177'},
+ 46:{p:2,ti:'새로운 나라를 세우기 위한 노력',q:'독립운동가들은 광복 이후 어떤 나라를 세우려 했을까?',pg:'178~179'},
+ 47:{p:3,ti:'정부 수립을 위한 노력과 갈등',q:'광복 이후 새로운 국가를 건설하기 위해 해결해야 할 과제는 무엇이었을까?',pg:'180~181'},
+ 48:{p:3,ti:'6·25 전쟁의 발발과 전쟁이 남긴 상처',q:'6·25 전쟁이 일어난 배경과 그 영향은 무엇일까?',pg:'182~183'},
+ 49:{p:3,ti:'독재에 맞선 4·19 혁명',q:'4·19 혁명이 민주주의에 끼친 영향은 무엇일까?',pg:'184~185'},
+ 50:{p:3,ti:'경제 성장과 위기를 맞은 민주주의',q:'박정희 정부 시기 정치·경제는 어떻게 평가해야 할까?',pg:'186~187'},
+ 51:{p:3,ti:'신군부의 등장과 민주주의를 향한 노력',q:'유신 체제 붕괴 후 민주주의를 회복하기 위해 어떤 노력이 있었을까?',pg:'188~189'},
+ 52:{p:3,ti:'6월 민주 항쟁과 민주 사회로의 발돋움',q:'6월 민주 항쟁이 사회 전반의 민주화에 끼친 영향은 무엇일까?',pg:'190~191'},
+ 53:{p:4,ti:'남북 화해와 통일을 위한 노력',q:'분단 이후 남북은 관계 개선과 평화 통일을 위해 어떤 노력을 했을까?',pg:'192~193'}};
+const THEMES=[
+ {k:'A',ti:'나라의 틀과 개혁',d:'흥선 대원군의 개혁 → 갑신정변·갑오개혁 → 대한 제국 → 임시 정부의 민주 공화국 → 건국 강령 → 1948년 정부 수립. "어떤 나라를 세울 것인가"의 흐름.'},
+ {k:'B',ti:'침략·식민 지배·전쟁과 분단',d:'양요와 강화도 조약 → 을사늑약·국권 상실 → 무단 통치와 전시 수탈 → 38도선 분할 → 6·25 전쟁. 외세의 압박과 그 상처의 흐름.'},
+ {k:'C',ti:'민중 운동과 독립운동',d:'임오군란·동학 농민 운동·의병 → 애국 계몽 운동 → 3·1 운동 → 독립군·의열 투쟁 → 신간회 → 한국광복군. 나라를 지키고 되찾으려는 흐름.'},
+ {k:'D',ti:'독재와 민주주의',d:'독립 협회·만민 공동회 → 장기 집권 개헌 → 4·19 혁명 → 유신과 부마 민주 항쟁 → 5·18 민주화 운동 → 6월 민주 항쟁 → 촛불 집회. 주권자 시민의 흐름.'},
+ {k:'E',ti:'경제·사회·생활의 변화',d:'근대 문물 → 토지 조사 사업·산미 증식 계획 → 원조 경제 → 경제 개발과 노동자의 희생 → 외환 위기 → 코로나19. 사람들의 삶이 바뀐 흐름.'},
+ {k:'F',ti:'영토·평화·통일',d:'독도를 지킨 기록과 노력, 그리고 7·4 남북 공동 성명 → 남북 기본 합의서 → 남북 정상 회담으로 이어진 화해와 통일의 흐름.'}];
+
+/* 지도 장소: [경도, 위도, 라벨위치] */
+const PL={
+ '한성':[126.98,37.57],'서울':[126.98,37.57],'경성':[126.98,37.57],'강화도':[126.45,37.71,'l'],'문수산성':[126.57,37.71,'r'],'정족산성':[126.47,37.62,'l'],'갑곶진':[126.53,37.75,'t'],'광성보':[126.535,37.675,'r'],'덕진진':[126.535,37.65,'r'],'초지진':[126.535,37.625,'r'],'양화진':[126.9,37.545,'b'],
+ '평양':[125.75,39.03],'원산':[127.44,39.15,'r'],'부산':[129.04,35.1,'r'],'동래':[129.08,35.21,'r'],'제물포':[126.62,37.47,'l'],'인천':[126.62,37.47,'l'],'노량진':[126.94,37.51,'b'],'서대문':[126.96,37.57,'t'],'청량리':[127.05,37.585,'r'],
+ '고부':[126.86,35.57,'l'],'전주':[127.15,35.82,'r'],'우금치(공주)':[127.12,36.45,'r'],
+ '울릉도':[130.87,37.5,'t'],'독도':[131.87,37.24,'b'],'오키섬':[133.25,36.25,'b'],
+ '베이징':[116.4,39.9],'연해주':[131.9,43.12,'r'],'일본':[139.7,35.68,'b'],'하얼빈':[126.63,45.75,'r'],'상하이':[121.47,31.23,'r'],'도쿄':[139.69,35.69,'b'],
+ '신흥 강습소':[125.75,42.3,'l'],'봉오동':[129.95,42.98,'r'],'청산리':[128.95,42.45,'l'],'자유시':[128.12,51.38,'r'],'참의부':[126.2,41.3,'l'],'정의부':[125.4,43.1,'l'],'신민부':[129.6,44.7,'r'],
+ '군산':[126.71,35.98,'l'],'광주':[126.85,35.16,'l'],'만주(선양)':[123.43,41.8,'l'],'난징':[118.8,32.06,'l'],'히로시마':[132.46,34.39,'r'],'나가사키':[129.87,32.75,'b'],
+ '충칭':[106.55,29.56,'t'],'치장':[106.65,29.0,'b'],'류저우':[109.41,24.33,'b'],'광저우':[113.26,23.13,'b'],'창사':[112.94,28.23,'l'],'전장':[119.45,32.2,'t'],'항저우':[120.15,30.27,'b'],'한커우':[114.27,30.58,'t'],'뤄양':[112.45,34.62,'l'],'타이항산':[113.9,37.4,'r'],'옌안':[109.49,36.6,'t'],
+ '정읍':[126.86,35.57,'l'],'제주(조천)':[126.66,33.54,'r'],'대전':[127.38,36.35,'l'],'대구':[128.6,35.87,'r'],'흥남':[127.62,39.83,'r'],'청진':[129.78,41.8,'r'],'압록강 유역':[125.3,40.62,'l'],
+ '판문점':[126.68,37.96,'b'],'개성':[126.55,37.97,'l'],'철원':[127.31,38.2,'t'],'마산':[128.57,35.21,'l'],'포항':[129.37,36.02,'r'],'울산':[129.31,35.54,'r'],'온산':[129.33,35.43,'r'],
+ '금강산':[128.15,38.63,'r'],'평창':[128.39,37.37,'r'],'연평도':[125.7,37.66,'l'],'백령도 해역':[124.7,37.95,'l'],'제진(동해선)':[128.43,38.5,'r'],'경흥':[130.4,42.6,'r'],'함흥':[127.53,39.92,'r'],'선천':[124.9,39.8,'l'],'홍성':[126.66,36.6,'r'],'해미':[126.55,36.71,'l'],'부안':[126.73,35.73,'l'],'제주도':[126.53,33.38,'r']};
+const VIEWS={kr:[124,33,131.98,43.25,'한반도'],gh:[126.22,37.42,127.05,37.86,'강화도와 한강 하구'],ea:[104,21,146,50,'동아시아'],ne:[118,33,138,52.5,'만주·연해주·한반도'],dk:[128.4,35.2,134.2,38.6,'동해와 독도'],cn:[104,21.6,124.2,39.6,'중국 관내']};
+const LINES={
+ '38':{p:[[124.5,38],[128.75,38]],c:'#b8323f',l:'38도선',d:1},
+ dmz:{p:[[126.1,37.72],[126.68,37.95],[127.05,38.25],[127.5,38.3],[127.85,38.33],[128.1,38.5],[128.36,38.61]],c:'#b8323f',l:'군사 분계선(휴전선)',end:1},
+ nak:{p:[[129.4,36.1],[128.95,36.2],[128.4,36.0],[128.42,35.5],[128.45,35.2],[128.55,35.02]],c:'#1d5fb0',l:'낙동강 방어선',w:3}};
+const GANGHWA=[[126.40,37.80],[126.52,37.79],[126.545,37.74],[126.545,37.63],[126.5,37.59],[126.43,37.6],[126.37,37.65],[126.36,37.72]];
+
+/* 교과서 사료 */
+const SRC={
+ s1:{ti:'흥선 대원군의 다짐',fr:'황현, 『매천야록』',tx:'나(흥선 대원군)는 천리(왕의 친족)를 가까이할 것이며, 태산(노론)을 깎아 평지로 만들고, 남대문(남인)을 3층으로 높일 것이오.',pg:157,nt:'세도 가문의 권력 독점을 없애려는 의지가 담겨 있다.'},
+ s2:{ti:'호포제의 시행',fr:'박제형, 『근세조선정감』',tx:'충신과 공신 자손은 군포를 면제받았다. 대원군은 동포법(이후 호포법으로 발전)을 시행해 면제된 자도 군포를 바치게 했다.',pg:157},
+ s3:{ti:'서원 철폐 명령',fr:'『고종실록』',tx:'한 사람을 여러 서원이 기리면서 폐단이 생겼다. 왕이 이름을 내린 서원일지라도 중복으로 지어진 것은 모두 철폐하라.',pg:157},
+ s4:{ti:'척화비의 글',fr:'척화비(서울 마포)',tx:'서양 오랑캐가 침입했는데 싸우지 않으면 화해하는 것이고, 화해를 주장하면 나라를 파는 것이다.',pg:159},
+ s5:{ti:'이항로의 상소문(1866)',fr:'『고종실록』',tx:'대체로 우리나라에 몰래 숨어들어와 사악한 학문(천주교)을 널리 퍼뜨리는 것은 다른 의도가 있기 때문입니다. 자신들의 패거리를 늘려 안팎에서 서로 호응해 우리나라의 형편을 탐지하고, 군사를 거느리고 쳐들어와 우리의 문물제도를 어지럽히고, 우리나라의 재물과 여자들을 약탈해 그 끝없는 욕심을 채우려고 하는 데 있습니다.',pg:159,nt:'탐구③ "그러니 우리는 개항을 ____." 빈칸을 채워 보자.'},
+ s6:{ti:'중국에 다녀온 박규수의 보고서(1872)',fr:'『승정원일기』',tx:'예전에는 대포를 만들 줄 아는 서양인이 더 유리했으나, 요즘 청도 서양 대포를 만들 수 있기 때문에 서양인이 더 이상 유리하지 않습니다. 예전에는 청 상인이 화륜선(증기선)을 빌려 썼기 때문에 서양인이 유리했으나, 요즘 청도 화륜선을 만들 수 있기 때문에 서양인이 유리하지 않습니다.',pg:159,nt:'탐구③ "그러니 우리도 개항을 ____." 빈칸을 채워 보자.'},
+ s7:{ti:'강화도 조약의 불평등 조항',fr:'교과서 사진 설명',tx:'강화도 조약에는 \'조선에서 일본인이 죄를 지어도 조선이 아닌 일본이 재판한다\'와 같은 조선에 불리한 조항이 담겨 있었다.',pg:166,nt:'사진: 강화도 조약 당시 회담장 근처에 무기를 배치한 일본'},
+ s8:{ti:'갑신정변을 일으킨 인물들의 주장',fr:'교과서 그림 말풍선',tx:'청과의 사대 관계 청산! / 인민 평등권 확립! / 세금 제도 개편! / 왕이 아닌 의정부 중심의 정치 운영!',pg:166,nt:'개화파: 서양 문물을 받아들여 개혁을 추진한 정치 세력. 갑신정변 주도 세력은 일본의 메이지 유신처럼 근본적인 개혁을 추구했다.'},
+ s9:{ti:'『독립신문』',fr:'교과서 사진 설명',tx:'우리나라 최초의 민간 신문으로, 정부의 정책을 알리고 국민의 뜻을 담겠다는 목적으로 창간됐다. (국문판·영문판)',pg:170},
+ s10:{ti:'우리나라 최초의 여성 인권 선언문, 「여권통문」',fr:'교과서 읽기 자료',tx:'광무개혁으로 여러 학교가 설립됐지만, 남성만 다닐 수 있었다. 이에 북촌의 양반 여성을 중심으로 여성도 교육을 받고 직업을 가질 수 있어야 한다는 「여권통문」이 발표됐다. 「여권통문」은 교육뿐 아니라 여성의 정치 참여와 평등한 경제 활동 참여를 강조했다.',pg:170},
+ s11:{ti:'을사늑약 풍자화',fr:'교과서 그림 설명',tx:'\'왜병(일본군)\'이 칼로 위협하는 가운데 대신들(을사오적)이 조약에 서명하는 모습을 풍자한 그림이다. 한일협약도라고 쓰여 있는데, \'협약(脅約)\'은 \'위협해 조약을 맺는다.\' 즉 강제로 맺은 조약을 뜻한다.',pg:171},
+ s12:{ti:'만민 공동회',fr:'교과서 사진 설명',tx:'만민 공동회에서는 신체의 자유, 재산권 보호 등을 요구하는 자유 민권 운동도 펼쳐졌다.',pg:170},
+ d1:{ti:'① 512년 『삼국사기』',fr:'독도가 우리 땅이라는 역사적 증거',tx:'신라 지증왕 13년, 신라의 장군 이사부가 우산국(독도)을 정벌한 내용이 있다.',pg:172},
+ d2:{ti:'② 1454년 『세종실록』 「지리지」',fr:'독도가 우리 땅이라는 역사적 증거',tx:'"우산(독도)과 무릉 두 섬은 울진현의 정동쪽 바다에 있다. 두 섬은 서로의 거리가 멀지 않아 날씨가 맑으면 바라볼 수 있다."라는 기록이 있다.',pg:172},
+ d3:{ti:'③ 1531년 『신증동국여지승람』 「팔도총도」',fr:'독도가 우리 땅이라는 역사적 증거',tx:'우산도(독도)와 울릉도를 동해 위에 표시했다. 울릉도와 독도의 위치가 뒤바뀌었지만, 조선이 독도를 자신의 영토라고 인식한 것은 분명하다.',pg:172},
+ d4:{ti:'④ 1693년, 1696년 안용복',fr:'독도가 우리 땅이라는 역사적 증거',tx:'안용복은 일본에 건너가 울릉도와 독도가 일본의 영토가 아니라는 답변을 받아냈다. 이후 에도 막부는 일본인이 울릉도와 독도로 가는 것을 금지했다.',pg:172},
+ d5:{ti:'⑤ 1877년 「태정관 지령」',fr:'독도가 우리 땅이라는 역사적 증거',tx:'\'죽도(울릉도)와 그 밖의 일도(독도)에 관한 것은 본국(일본)과 관련 없음을 명심할 것\'이라는 명령을 메이지 정부의 최고 행정 기관인 태정관이 내렸다.',pg:172},
+ d6:{ti:'⑥ 1900년 대한 제국 「칙령 제41호」',fr:'독도가 우리 땅이라는 역사적 증거',tx:'울릉도를 울도군으로 승격하고, 울릉 군수가 울릉도와 함께 석도(독도)를 관할하도록 규정했다.',pg:173},
+ d7:{ti:'⑦ 1946년 「연합국 최고 사령관 각서 제677호 부속지도」',fr:'독도가 우리 땅이라는 역사적 증거',tx:'연합군 최고 사령관은 일본의 영역에서 \'울릉도, 리앙쿠르암(독도)과 제주도는 제외된다.\'라고 규정했다.',pg:173},
+ d8:{ti:'⑧ 1952년 「인접 해양의 주권에 대한 대통령 선언」',fr:'독도가 우리 땅이라는 역사적 증거',tx:'이승만 정부는 일본 선박이 평화선을 침범할 경우 붙잡으라는 명령을 내렸다. 독도를 포함한 평화선 안이 한국 관할임을 국내외에 분명히 밝힌 선언이다.',pg:173},
+ d9:{ti:'일본의 주장 ①과 ②',fr:'함께 탐구해요(논술 UP)',tx:'주장① 독도는 옛날부터 주인이 없었고, 「시마네현 고시 제40호」를 통해 공식적으로 일본 영토가 됐다. / 주장② 1618년과 1661년에 에도 막부가 일본의 특정 가문에게 독도와 울릉도 해역에서의 어업 활동 권한을 줬다. 이는 일본이 독도를 실효적으로 지배했음을 보여 주는 것이다.',pg:173,nt:'앞의 역사적 증거들과 안용복의 활동을 참고해 반박해 보자.'},
+ s14:{ti:'「대한민국 임시 헌장」(1919. 4.)',fr:'대한민국 임시 정부',tx:'제1조 대한민국은 민주 공화제로 함.\n제3조 대한민국 인민은 남녀, 빈부 및 계급 없이 일체 평등함.\n제4조 대한민국 인민은 종교·언론·저작·출판·결사 … 신체 및 소유의 자유를 향유함.\n제5조 대한민국의 인민으로 공민 자격이 있는 자는 선거권과 피선거권이 있음.',pg:175},
+ s15:{ti:'국내외에서 일어난 3·1 운동 시위 횟수',fr:'국사편찬위원회, 3·1 운동 데이터베이스',tx:'총 1,798건 · 시위 참가자 총 1,067,886명\n국내: 경기도/경성부 415, 평안도 276, 경상도 273, 충청도 225, 황해도 180, 함경도 144, 전라도 89, 강원도 81\n국외 115: 만주 86, 연해주 11, 북미 11, 러시아 2, 하와이 2, 중남미 2, 일본 1',pg:175},
+ s16:{ti:'경성 방직 주식회사의 광고',fr:'교과서 자료 설명',tx:'"우리가 만든 것, 우리가 쓰자." 민족주의자들은 국산품 애용을 강조하며 물산 장려 운동을 벌였다. 민족 경제의 자립을 외쳤지만, 자본가를 위한 운동이라는 비판도 있었다.',pg:176},
+ s17:{ti:'임시 정부의 건국 강령(1941)',fr:'독립운동가들은 어떤 나라를 꿈꿨을까?',tx:'· 옛 군주 정치가 아닌 민주 제도를 바탕으로 건국\n· 정치·경제·교육의 균등에 따른 국가 운영(삼균주의)\n· 토지와 주요 산업 국유화\n· 보통 선거 시행\n· 무상으로 의무 교육 시행',pg:179},
+ s18:{ti:'조선 독립 동맹의 건국 강령(1942)',fr:'독립운동가들은 어떤 나라를 꿈꿨을까?',tx:'· 보통 선거에 의한 민주 정권 건립\n· 언론·출판·집회·결사·신앙·사상·파업의 자유를 확보\n· 일제와 관련된 토지는 몰수 후 재분배, 기업은 국영화\n· 무상으로 의무 교육 시행\n· 항일 운동에 적극 참여',pg:179},
+ s19:{ti:'조선 건국 동맹의 건국 강령(1944)',fr:'독립운동가들은 어떤 나라를 꿈꿨을까?',tx:'· 일제를 몰아내 민족의 자유와 독립을 회복\n· 연합군과 협력해 대일 연합 전선을 형성하고, 조선의 완전한 독립을 방해하는 세력은 제거\n· 민주주의 원칙에 따라 국가를 건설하고, 노동자와 농민 해방에 집중',pg:179},
+ s20:{ti:'좌우 합작 만평(1946)',fr:'『제3특보』(1946)',tx:'여운형과 김규식이 극좌와 극우를 양쪽에서 끌어당겨 하나로 모으려는 모습을 그린 만평이다.',pg:181},
+ s21:{ti:'5·10 총선거 홍보 포스터',fr:'교과서 사진 설명',tx:'5·10 총선거는 한국 역사상 최초의 민주적 선거였으나, 김구를 비롯해 중도파와 좌파 등 여러 정치 세력이 남한만의 단독 선거에 반대하며 불참했다. 단독 선거에 반대하는 시위도 전국적으로 일어났다.',pg:181},
+ s22:{ti:'6·25 전쟁으로 인한 피해',fr:'박동찬, 『통계로 본 6·25 전쟁』; 한국민족문화대백과사전',tx:'인명 피해(단위: 만 명) — 남한: 민간인 99, 군인 62 / 북한: 민간인 179, 군인 64\n산업 피해(파괴율, %) — 남한: 공업 42, 농업 27 / 북한: 공업 60, 농업 78',pg:183},
+ s23:{ti:'한국에 지원된 원조 물자의 홍보 포스터(1954)',fr:'교과서 사진 설명',tx:'미국의 원조는 농산물이나 밀가루·설탕·면화 등 공업 원료가 중심이었다. 이는 경제 안정에 도움을 줬고, 제분·제당·면방직 등 소비재 공업 발전에 기여했다.',pg:184},
+ s24:{ti:'한성여중 진영숙이 남긴 편지(1960. 4. 19.)',fr:'교과서 사료',tx:'끝까지 부정 선거 데모로 싸우겠습니다. 지금 저와 저의 모든 친구 그리고 대한민국 모든 학생은 우리나라 민주주의를 위해 피를 흘립니다. 어머니, 데모에 나간 저를 책하지 마시옵소서. 우리들이 아니면 누가 데모를 하겠습니까? …… 저는 생명을 바쳐 싸우려고 합니다.',pg:185,nt:'중학교 2학년이었던 진영숙은 4월 19일에 어머니에게 편지를 써 놓고 시위에 나갔다가 경찰의 총에 사망했다.'},
+ s25:{ti:'공업탑에 새겨진 박정희의 연설문',fr:'공업탑(울산 남구)',tx:'공업 생산의 검은 연기가 대기 속에 뻗어나가는 그날엔 국가 민족의 희망과 발전이 눈앞에 도래했음을 알 수 있는 것입니다.',pg:186,nt:'공해병: 매연, 공장 폐수, 각종 산업 폐기물 때문에 생긴 질병. 울산 온산에서는 1980년대 \'온산병\'이 발생했다.'},
+ s26:{ti:'전태일이 쓴 탄원서(1970)',fr:'교과서 사료',tx:'저희는 근로 기준법의 혜택을 조금도 못 받고 있습니다. 1일 14시간 작업 시간을 조금만 줄여 주시고, 1개월에 휴일 2일을 쉬게 해 주십시오. 일요일에도 쉬기를 희망합니다.',pg:187},
+ s27:{ti:'긴급 조치 제9호 선포 보도',fr:'『한국일보』 1975. 5. 14.',tx:'헌법 비방·반대, 학생 집회 등 금지 / 위반 내용 보도해도 정·폐간 / 영장 없이 체포, 1년 이상 징역',pg:187,nt:'박정희 대통령은 유신 헌법에 규정된 긴급 조치권으로 국민의 자유와 권리를 잠정적으로 정지할 수 있었다. 1974년 제1호를 시작으로 총 9차례 공포했다.'},
+ s28:{ti:'5·18 민주화 운동에 대한 왜곡과 진실',fr:'교과서 읽기 자료',tx:'신군부는 광주를 차단하고 언론을 통제해 5·18 민주화 운동을 \'불순 세력이 일으킨 무장 폭동\'으로 보도했다. 그러나 위르겐 힌츠페터 등의 외국 기자들은 위험을 무릅쓰고 광주의 실상을 전 세계에 알렸다. 국내 취재진도 취재를 지속해 기록을 남겼다. 하지만 오늘날에도 5·18 민주화 운동을 왜곡하는 사람들이 있고, 시민을 향해 발포를 명령한 사람이 누구인지는 아직 밝혀지지 않았다.',pg:188,nt:'광주여고 주소연의 일기 등 5·18 민주화 운동 관련 기록물은 2011년 유네스코 세계 기록 유산에 등재됐다.'},
+ s29:{ti:'남북 학생 회담 요구 시위(1961)',fr:'현수막 문구',tx:'"이 땅이 뉘 땅인데, 오도 가도 못하는가, 가자 북으로! 오라 남으로!"',pg:192},
+ s30:{ti:'남북 교류의 사례들',fr:'교과서 도표',tx:'경제: 개성 공단 설치, 남북 철도 연결\n사회·문화: 금강산 관광, 겨레말 큰 사전 편찬\n환경: DMZ 남북 공동 생태 보전\n보건: 남북 전염병 공동 대응\n체육: 국제 대회 남북 단일팀 구성\n인도 지원: 이산가족 상봉, 북한 식량 지원',pg:193},
+ s31:{ti:'이양선',fr:'교과서 사진 설명',tx:'\'모양이 다른 배\'라는 뜻으로, 크기가 거대했을 뿐 아니라 대포 등의 무기를 장착하고 있어 이를 처음 본 조선인은 충격과 공포를 느꼈다. (사진: 신미양요 당시 콜로라도호)',pg:156},
+ s32:{ti:'방어의 이점을 잃은 강화도',fr:'교과서 읽기 자료',tx:'강화도는 옛날부터 정부의 피난지, 임시 수도로 활용됐을 만큼 외적의 침입에 안전한 곳으로 인식됐다. 그러나 거센 물살의 영향을 받지 않는 서양의 증기선이 등장하면서 강화도가 지닌 강점은 사라졌다. 오히려 조선의 수도 한성으로 곧장 들어가는 길목 역할을 했기에 병인양요 이후 여러 차례 외적의 침입을 받는 격전지가 됐다.',pg:158,nt:'탐구② 프랑스와 미국 함대가 강화도를 공격한 까닭은 무엇일까?'},
+ s33:{ti:'약탈당했다가 돌아온 문화유산들',fr:'교과서 사진 설명',tx:'외규장각 의궤: 프랑스군은 병인양요 때 강화도 외규장각을 불태우고 도서들을 약탈했다. 정부와 시민 단체가 꾸준히 반환을 요구해 외규장각 의궤만 145년 만에 영구 임대 방식으로 2011년에 돌아왔다.\n어재연의 \'수(帥)\'자기: 신미양요 때 미군이 전리품으로 가져간 어재연 장군의 깃발. 2007년에 장기 임대 방식으로 반환됐다.',pg:159},
+ s34:{ti:'계엄군과 시민',fr:'교과서 사진 설명',tx:'민주화를 요구하는 서울역 앞 시위(1980): 10만여 명이 서울역 앞에 모여 민주화를 요구하는 시위를 벌였다. / 시민군에게 음식 만들어 주는 광주 시민들(1980)',pg:188},
+ s35:{ti:'삼청 교육대',fr:'교과서 사진 설명',tx:'불량배를 검거한다는 명목으로 약 4만 명이 영장이나 재판 없이 삼청 교육대에 잡혀갔다. 그러나 이와 관련 없는 사람이 잡혀 온 경우도 많았고, 각종 가혹 행위가 행해졌다.',pg:189},
+ s36:{ti:'경제 개발 과정에 위협받은 자연과 인간의 생존권',fr:'교과서 읽기 자료',tx:'무분별한 개발로 환경이 오염돼 많은 동식물이 살아갈 터전을 잃었고, 인간도 각종 공해병으로 고통받았다. 특히 공장 노동자들은 각종 중금속에 중독됐다. 울산의 온산에서는 1980년대 들어 신경통과 전신 마비 증상이 보이는 \'온산병\'이 발생하기도 했다. 환경 보호를 위한 법안은 1960년대부터 만들어졌지만 제대로 시행되지 못했다.',pg:186}};
+const FR='#2f5fa8',US='#2b7a4b',JP='#b8323f',RED='#b8323f',BL='#1d5fb0',VI='#6a4593',OR='#c26a12';
+const E=[
+/* ===== 1. 근대 국가 수립을 위한 노력 ===== */
+{id:'e01',y:'1860',yr:1860,p:1,t:41,th:'B',ti:'19세기 조선이 마주한 위기',k:'안으로는 세도 정치와 농민 봉기, 밖으로는 이양선과 열강의 압박이 조선을 흔들었다.',
+ s:['내부적 위기: 세도 정치로 정치 기강이 무너져 삼정의 문란이 극에 달했고, 생활고에 시달리던 농민이 각지에서 봉기했다.','사상적 도전: 정부의 탄압 속에서도 빠르게 퍼진 천주교와 동학이 성리학과 양반 중심의 지배 질서에 도전했다.','외부적 위기: 이양선이 해안을 측량하고 통상을 요구했다. 청은 제1차 아편 전쟁 패배로 개항(1842)하고 제2차 아편 전쟁 때 베이징이 함락됐으며(1860), 일본도 미국의 요구로 개항했다(1854).','러시아는 제2차 아편 전쟁을 중재한 대가로 청으로부터 연해주를 얻어 조선과 국경을 마주했다(1860).'],
+ src:['s31'],q:'제2차 아편 전쟁으로 청의 황제가 피난 갔다는 소식에 조선의 몇몇 관리가 관직을 버리고 고향으로 떠난 까닭은 무엇일까?',pg:156,
+ map:{v:'ea',m:[['베이징','b','베이징 함락(1860)'],['연해주','e','러시아 연해주 획득(1860)'],['일본','e','일본 개항(1854)'],['한성','c']],cap:'19세기 동아시아 국제 정세: 청·일본의 개항과 러시아의 남하로 조선은 열강에 둘러싸였다.'}},
+{id:'e02',y:'1862',yr:1862,p:1,t:41,th:'C',ti:'임술 농민 봉기와 이양선 출몰',k:'삼정의 문란으로 일어난 농민 봉기가 전국으로 퍼지고, 이양선이 조선 해안에 나타났다.',
+ s:['삼정의 문란으로 발생한 농민 봉기가 전국으로 퍼졌다. 임술 농민 봉기가 일어난 이듬해(1863) 고종이 즉위했다.','이양선이 출몰해 해안을 측량하고 교역을 요구했다.','천주교와 동학이 백성들 사이에서 급속도로 전파됐다.'],
+ src:['s31'],pg:156,
+ map:{v:'kr',m:[['경흥','e'],['함흥','e'],['원산','e'],['선천','e'],['평양','e'],['한성','c'],['해미','e'],['홍성','e'],['부안','e'],['동래','e'],['제주도','e']],cap:'교과서 지도 「19세기 동아시아 국제 정세와 이양선의 출몰」에 표시된 이양선 출몰 지역(프랑스·미국·러시아·영국 선박).'}},
+{id:'e03',y:'1863',yr:1863,p:1,t:41,th:'A',ti:'흥선 대원군의 집권과 개혁',k:'세도 정치의 폐단을 바로잡기 위해 비변사 폐지, 호포제, 서원 정리를 추진했다.',
+ s:['고종이 어린 나이에 즉위하자 아버지 흥선 대원군이 권력을 장악했다.','세도 가문 견제: 세도 가문이 차지한 비변사를 폐지해 기능을 의정부에 돌려주고, 권력에서 소외된 다양한 세력을 등용했다.','삼정 개혁: 실제 토지 면적과 소유자를 조사하고, 환곡을 마을이 공동 운영하게 했으며(사창제), 신분 구별 없이 집(호)마다 군포를 거뒀다(호포제).','서원 정리: 세금 면제 혜택과 백성 수탈로 원성을 사던 서원을 전국 600여 개 중 47곳만 남기고 정리했다.'],
+ src:['s1','s2','s3'],q:'탐구① 서원 철폐와 호포제 시행에 대해 농민과 양반들은 어떻게 생각했을까?',pg:157,
+ map:{v:'kr',m:[['한성','c','한성(의정부·비변사)']],cap:'흥선 대원군의 개혁은 수도 한성의 중앙 정치에서 시작해 전국의 세금 제도와 서원으로 이어졌다.'}},
+{id:'e04',y:'1860년대',yr:1865,p:1,t:41,th:'E',ti:'경복궁 중건과 당백전',k:'왕실의 위엄을 높이려 경복궁을 다시 지었지만, 당백전 발행으로 물가가 치솟았다.',
+ s:['임진왜란 이후 폐허로 남아 있던 경복궁을 다시 지었다(궁궐이나 집을 고치거나 다시 짓는 것 = 중건).','필요한 경비를 마련하려 원납전이라는 기부금을 바치도록 유도하고, 고액 화폐인 당백전을 발행했다.','지나친 당백전 발행으로 물가가 많이 올라 경제적으로 혼란해졌고, 공사에 동원된 백성의 불만이 컸다.'],
+ pg:157,map:{v:'gh',m:[['한성','c','경복궁(한성)']],cap:'경복궁 중건 공사가 이뤄진 한성.'}},
+{id:'e05',y:'1866',yr:1866.1,p:1,t:41,th:'B',ti:'병인박해',k:'프랑스와의 교섭이 실패하고 천주교 반대 여론이 커지자 천주교를 대대적으로 탄압했다.',
+ s:['흥선 대원군은 연해주를 얻어 국경을 접한 러시아를 견제하려고 선교사를 통해 프랑스와 교섭하려 했으나 성사되지 못했다.','천주교에 반대하는 유생들의 비판 여론이 강해지자, 정치적 지위를 안정시키려 천주교를 대대적으로 탄압했다.','1866년 2월부터 시작된 탄압으로 프랑스 선교사 9명과 조선인 천주교도 8,000여 명이 처형됐다.'],
+ pg:158,map:{v:'kr',m:[['한성','c']],cap:'병인박해는 이후 프랑스가 조선을 침략하는 빌미가 됐다.'}},
+{id:'e06',y:'1866',yr:1866.2,p:1,t:41,th:'B',ti:'제너럴셔먼호 사건',k:'평양까지 올라와 난폭하게 통상을 요구한 미국 상선을 관군과 주민이 불태웠다.',
+ s:['병인박해가 일어난 해에 미국 상선 제너럴셔먼호가 평양까지 올라왔다.','대포를 쏘고 조선 관리를 감금하는 등 난폭하게 통상을 요구했다.','분노한 평양의 관군과 주민이 함께 배를 불태웠다. 5년 뒤 미국은 이 사건을 구실로 강화도를 공격했다(신미양요).'],
+ pg:158,map:{v:'kr',m:[['평양','b','평양(대동강)']],r:[{p:[[124.9,38.75],[125.35,38.85],['평양']],c:US,l:'제너럴셔먼호 진로'}],cap:'제너럴셔먼호는 대동강을 거슬러 평양까지 올라왔다.'}},
+{id:'e07',y:'1866',yr:1866.3,p:1,t:41,th:'B',ti:'병인양요',k:'프랑스가 병인박해를 빌미로 강화도를 침략했으나, 정족산성 전투에서 물리쳤다.',
+ s:['프랑스는 병인박해를 빌미로 조선을 침략했다(서양 세력이 일으킨 난리 = 양요).','조선군은 문수산성을 빼앗기는 등 초반에 고전했으나, 양헌수 부대가 정족산성에서 승리해 프랑스군을 철수시켰다.','프랑스군은 강화도 외규장각을 불태우고 왕실의 귀중한 서적을 약탈했다. 외규장각 의궤만 145년 만인 2011년 영구 임대 방식으로 돌아왔다.'],
+ src:['s32','s33','s5'],q:'탐구② 프랑스와 미국 함대가 강화도를 공격한 까닭은 무엇일까?',pg:158,
+ map:{v:'gh',m:[['문수산성','b'],['정족산성','b'],['갑곶진','e'],['양화진','e'],['한성','c']],r:[{p:[[126.28,37.46],[126.556,37.6],[126.557,37.745],[126.63,37.72],[126.72,37.645],[126.86,37.585],['양화진']],c:FR,l:'프랑스 함대 1차 침입(한강 거슬러 양화진까지)',d:1},{p:[[126.26,37.5],[126.556,37.62],[126.556,37.735]],c:FR,l:'프랑스 함대 2차 침입(갑곶진 상륙)'}],cap:'방어의 이점을 잃은 강화도: 증기선이 등장하자 강화도는 한성으로 곧장 들어가는 길목이 되어 격전지가 됐다. (해안선은 약식)'}},
+{id:'e08',y:'1871',yr:1871,p:1,t:41,th:'B',ti:'신미양요',k:'미국이 제너럴셔먼호 사건을 구실로 강화도를 공격했으나, 조선이 협상에 응하지 않아 철수했다.',
+ s:['미국은 제너럴셔먼호 사건을 구실로 통상을 요구하며 강화도의 여러 방어 기지를 공격했다.','어재연 부대가 광성보에서 맞섰지만 결국 미군에게 패배했다.','광성보 일대를 점령했음에도 조선 정부가 협상에 응하지 않자, 미국 함대는 큰 소득 없이 철수했다.','미군이 전리품으로 가져간 어재연의 \'수(帥)\'자기는 2007년 장기 임대 방식으로 반환됐다.'],
+ src:['s33','s32'],pg:158,
+ map:{v:'gh',m:[['초지진','b'],['덕진진','b'],['광성보','b'],['한성','c']],r:[{p:[[126.3,37.43],[126.5,37.55],[126.556,37.6],[126.556,37.67]],c:US,l:'미국 함대의 침입'}],cap:'미군은 초지진·덕진진을 거쳐 광성보를 공격했다. (해안선은 약식)'}},
+{id:'e09',y:'1871',yr:1871.5,p:1,t:41,th:'B',ti:'척화비 건립',k:'서양과의 통상 수교를 거부하는 의지를 드러냈지만, 개항 논의는 계속됐다.',
+ s:['신미양요 이후 흥선 대원군은 전국 각지에 척화비를 세워 통상 수교 거부 의지를 강하게 드러냈다.','중국·일본·베트남이 무력에 굴복해 강제로 개항 당한 정세 속에서 조선은 서양의 침략을 일시적으로 저지했다.','하지만 서양 열강이 다시 침입한다면 막을 보장이 없었기 때문에 개항에 대한 논의는 계속 이어졌다.'],
+ src:['s4','s5','s6'],q:'생각 UP 흥선 대원군의 대내외 정책들의 의의와 한계는 무엇일까?',pg:159,
+ map:{v:'kr',m:[['한성','c','척화비(서울 마포)']],cap:'척화비는 전국 각지에 세워졌다. 교과서 사진은 서울 마포의 척화비이다.'}},
+{id:'e10',y:'1876',yr:1876,p:1,t:42,th:'B',ti:'강화도 조약',k:'무력을 앞세운 일본의 강요로 맺은, 조선의 주권을 침해한 불평등 조약.',
+ s:['19세기 중반 서양 열강이 식민지를 늘리기 위해 동아시아 지역을 침략해 왔다.','문호 개방을 거부하던 조선은 무력을 동원한 일본의 강요로 강화도 조약(1876)을 맺었다.','\'조선에서 일본인이 죄를 지어도 조선이 아닌 일본이 재판한다\'와 같은 불리한 조항이 담겼다.','이후 서구 열강과도 외교 관계를 맺었지만, 모두 조선의 주권을 침해하는 불평등 조약이었다.'],
+ src:['s7'],pg:166,map:{v:'gh',m:[['강화도','b','강화도(조약 체결)'],['한성','c']],cap:'조약 당시 일본은 회담장 근처에 무기를 배치했다.'}},
+{id:'e11',y:'1880년대',yr:1881,p:1,t:42,th:'A',ti:'개화 정책의 추진과 갈등',k:'사절단·유학생 파견과 신식 군대 창설을 추진했으나, 양반 유생들은 이를 비판했다.',
+ s:['개항 이후 조선 정부는 외국에 사절단과 유학생을 보내고, 신식 군대를 만드는 등 개화 정책을 추진했다.','양반 유생들은 유교 질서가 무너지고 경제가 어려워질 거라며 개화 정책을 비판했다.'],pg:166,map:{v:'kr',m:[['한성','c']]}},
+{id:'e12',y:'1882',yr:1882,p:1,t:42,th:'C',ti:'임오군란',k:'차별받던 구식 군인과 한성의 백성이 일으킨 난. 이후 청의 간섭이 심해졌다.',
+ s:['개화 정책에 차별받던 구식 군인들이 누적된 불만으로 난을 일으켰다.','개항 이후 쌀의 유출로 생활이 어려워진 한성의 백성들도 가담했다.','조선은 청의 도움으로 임오군란을 진압했고, 그 결과 청이 조선의 일에 간섭하게 됐다.'],pg:166,map:{v:'gh',m:[['한성','b','한성(임오군란)']]}},
+{id:'e13',y:'1883',yr:1883,p:1,t:42,th:'E',ti:'근대 교육의 시작',k:'원산 학사, 배재 학당·이화 학당, 육영 공원 등 근대 학교가 세워졌다.',
+ s:['1883년 개항장이 있던 원산에서 주민들이 원산 학사라는 새로운 학교를 세웠다.','1885년부터 선교사들이 배재 학당, 경신 학교 등을 세워 수학·과학·역사·지리를 가르쳤다. 이화 학당, 정신 학교는 여성에게도 교육의 기회를 제공했다.','정부도 1886년에 육영 공원을 세워 근대 교육을 시작했다.'],
+ q:'함께 탐구해요: 이런 근대 문물은 주로 어떤 사람들이 이용했을까?',pg:168,map:{v:'kr',m:[['원산','e','원산 학사(1883)'],['한성','c','배재 학당·이화 학당·육영 공원']]}},
+{id:'e14',y:'1884',yr:1884,p:1,t:42,th:'A',ti:'갑신정변',k:'김옥균 등 개화파가 근대 국가를 꿈꾸며 일으킨 정변. 청군에 진압돼 3일 만에 실패했다.',
+ s:['청의 간섭으로 개화 정책이 속도를 내지 못하자, 김옥균 등 일부 개화파 관리들이 정변을 일으켰다.','청으로부터 독립하고, 왕권을 제한하는 등 개혁 방향을 제시했다.','정변은 청군에 진압되어 3일 만에 실패로 끝났다.'],
+ src:['s8'],q:'생각 UP 갑신정변과 동학 농민 운동의 요구 사항이 갑오개혁에 어떻게 반영됐는지 찾아보자.',pg:166,map:{v:'gh',m:[['한성','b','한성(갑신정변)']]}},
+{id:'e15',y:'1887',yr:1887,p:1,t:42,th:'E',ti:'전등·전신·전화의 도입',k:'경복궁에 처음 전등이 켜지고 전신과 전화가 들어왔지만, 외세의 의도와 함께 들어온 문물이기도 했다.',
+ s:['1887년 3월 6일 저녁, 경복궁 건청궁에서 처음으로 전등이 켜졌다. 미국에 다녀온 시찰단의 건의로 에디슨 전기 회사에 발전 설비를 주문했다.','향원정 연못물을 끌어와 석탄으로 끓여 발전기를 돌렸는데, 뜨거운 물이 다시 흘러들어 물고기가 떼죽음을 당하기도 했다.','전신은 임오군란을 진압한 청이 신속한 연락을 위해 설치를 요청하면서 설치됐다. 1896년에는 덕수궁에 처음으로 전화가 설치됐다.'],
+ q:'함께 탐구해요: 당시 사람들은 근대 문물에 대해 어떻게 생각했을까?',pg:168,map:{v:'gh',m:[['한성','c','경복궁 건청궁·덕수궁']]}},
+{id:'e16',y:'1894',yr:1894,p:1,t:42,th:'C',ti:'동학 농민 운동',k:'전봉준 등 동학 교도와 농민이 외세를 몰아내고 백성이 편한 세상을 꿈꾸며 봉기했다.',
+ s:['개항 이후 일본으로 쌀이 유출되고 탐관오리의 수탈이 심해지면서 농민들은 큰 어려움을 겪었다.','전봉준 등 동학 교도들은 외세를 몰아내고 백성의 생활을 개선하자며 봉기했다.','농민군의 승리가 이어지자 정부는 요구를 들어주기로 약속했고, 농민군은 자치 기구를 만들어 탐관오리 처벌, 세금 제도 개혁 등을 추진했다.','그러나 정부군과 일본군의 공격으로 농민들은 뜻을 이루지 못했다.'],
+ pg:167,map:{v:'kr',m:[['고부','s','고부(첫 봉기)'],['전주','s','전주성'],['우금치(공주)','s'],['한성','c']],cap:'교과서 본문에 지명은 나오지 않는다. 표시한 고부·전주·우금치는 수업 보충 자료이다.'}},
+{id:'e17',y:'1894',yr:1894.5,p:1,t:42,th:'A',ti:'청일 전쟁과 갑오개혁',k:'신분제를 폐지하고 청과의 사대 관계를 끊었으나, 청일 전쟁에서 우세해진 일본의 간섭이 심해졌다.',
+ s:['청일 전쟁(1894): 동학 농민 운동을 계기로 청과 일본이 조선에 군대를 파견했고, 일본은 조선을 침략해 지배할 의도로 청과 전쟁을 벌였다.','조선 정부는 농민의 요구를 일부 반영한 개혁을 추진했다(갑오개혁). 법으로 정한 세금 외에 함부로 거두지 못하게 하고, 신분제를 폐지했다.','청과의 사대 관계를 끊어 조선이 자주독립국임을 밝혔다.','정부가 초기에 개혁을 주도했지만, 청일 전쟁에서 우세해진 일본의 간섭이 심해졌다.'],
+ q:'생각 UP 갑신정변과 동학 농민 운동의 요구 사항이 갑오개혁에 어떻게 반영됐는지 찾아보자.',pg:167,map:{v:'kr',m:[['한성','c']]}},
+{id:'e18',y:'1895',yr:1895,p:1,t:42,th:'B',ti:'을미사변과 단발령',k:'일본이 왕비를 살해하고 단발령이 시행되자, 양반과 농민이 의병을 일으켰다.',
+ s:['조선 왕실이 일본을 견제하기 위해 러시아에 접근하자, 일본은 조선의 왕비를 살해했다(을미사변).','일본의 지원으로 성립한 개화파 정부는 음력 대신 양력을 도입하고, 단발령을 시행했다.','양반과 농민은 일본의 강요로 전통문화가 훼손되는 것에 반발하며 의병을 일으켰다.'],pg:167,map:{v:'gh',m:[['한성','b','경복궁(을미사변)']]}},
+{id:'e19',y:'1896',yr:1896,p:1,t:42,th:'B',ti:'아관 파천',k:'고종이 러시아 공사관으로 피신했다. 이후 열강의 간섭과 이권 침탈이 심해졌다.',
+ s:['을미사변과 의병 봉기로 혼란한 상황에서 고종은 러시아 공사관으로 피신했다(아관 파천, 1896).','"일단 일본의 영향에서 벗어나야겠어." (교과서 삽화 말풍선)','아관 파천 이후 열강의 간섭과 경제적 침탈이 심해졌다.'],pg:167,map:{v:'gh',m:[['한성','c','옛 러시아 공사관(서울 중구)']]}},
+{id:'e20',y:'1896',yr:1896.5,p:1,t:43,th:'D',ti:'독립 협회와 『독립신문』',k:'자주 국권과 자유 민권을 주장하며 『독립신문』을 내고 독립문을 세웠다.',
+ s:['아관 파천 이후 열강의 간섭과 경제적 침탈이 심해지자, 개화파 관리들을 중심으로 독립 협회가 결성됐다.','청과의 사대 관계가 끝났음을 상징하는 독립문을 세우고(~1897), 『독립신문』을 발간했다(~1899).','토론회를 열어 민권 의식을 높이고 근대 문물을 소개했다.'],
+ src:['s9'],pg:170,map:{v:'gh',m:[['서대문','e','독립문(서울 서대문)'],['한성','c']],cap:'독립 협회는 성금을 모아 청 사신을 맞이했던 영은문을 헐고 그 부근에 독립문을 세웠다.'}},
+{id:'e21',y:'1897',yr:1897,p:1,t:43,th:'A',ti:'대한 제국 선포와 광무개혁',k:'고종이 황제의 나라 대한 제국을 선포하고, 황실 주도로 근대화 개혁을 추진했다.',
+ s:['아관 파천 1년 만에 궁으로 돌아온 고종은 황제 칭호를 사용하며 나라 이름을 대한 제국으로 바꿨다.','공장과 회사를 세우고, 실업 학교와 기술 교육 기관을 설립했다.','황실이 주도하는 근대화 개혁을 추진했다(광무개혁, ~1904).'],
+ src:['s10'],pg:170,map:{v:'gh',m:[['한성','c','한성(대한 제국 황궁)']]}},
+{id:'e22',y:'1898',yr:1898,p:1,t:43,th:'D',ti:'만민 공동회와 독립 협회 해산',k:'모든 사람이 참여한 민중 집회로 이권 침탈을 비판했지만, 대한 제국은 독립 협회를 해산시켰다.',
+ s:['독립 협회는 일반 시민과 정부 관료 등 모든 사람이 참여할 수 있는 민중 집회인 만민 공동회를 열어 열강의 이권 침탈을 비판했다.','대한 제국은 초기에 우호적이었으나, 독립 협회가 의회 설립 운동을 추진하자 황제권을 약하게 만든다고 여겨 강제로 해산시켰다.','같은 시기 북촌의 양반 여성을 중심으로 「여권통문」이 발표됐다.'],
+ src:['s12','s10'],pg:170,map:{v:'gh',m:[['한성','c','종로(만민 공동회)']]}},
+{id:'e23',y:'1899',yr:1899,p:1,t:43,th:'A',ti:'「대한국 국제」 선포',k:'황제에게 모든 권한을 집중시켰다.',
+ s:['독립 협회를 해산한 뒤 대한 제국은 「대한국 국제」를 발표해 황제에게 모든 권한을 집중시켰다.','"대한 제국 황제는 무한한 군주권을 누린다!" (교과서 삽화 말풍선)'],pg:170,map:{v:'gh',m:[['한성','c']]}},
+{id:'e24',y:'1899',yr:1899.5,p:1,t:42,th:'E',ti:'철도와 전차의 개통',k:'철도와 전차로 생활이 편리해졌지만, 철도는 쌀 유출과 일본군의 침략 통로가 되기도 했다.',
+ s:['1899년 노량진과 제물포를 잇는 33.2km의 철도가 처음 개통됐다. 철도역을 따라 새 도시가 생겼고 여행도 가능해졌다.','하지만 철도를 통해 쌀 같은 조선 물산이 일본으로 실려 가고, 일본 상품이 전국으로 퍼졌다. 일본군은 이 길을 따라 만주와 중국까지 넘보게 됐다.','한성 전기 회사는 미국인과 협력해 1899년 서대문부터 종로를 지나 청량리까지 전차를 운행했다. 개통 10일 만에 아이가 치여 죽자, 성난 군중이 전차를 파괴하기도 했다.'],
+ q:'함께 탐구해요: 이 시기에 들어온 다른 근대 문물(광혜원, 덕수궁 석조전, 자장면, 와플, 양복, 가배)을 검색해 보자.',pg:169,
+ map:{v:'gh',m:[['노량진','e'],['제물포','e'],['서대문','e'],['청량리','e']],r:[{p:[['제물포'],[126.72,37.48],[126.86,37.49],['노량진']],c:OR,l:'최초의 철도(노량진–제물포, 33.2km)'},{p:[['서대문'],[127.0,37.572],['청량리']],c:VI,l:'전차(서대문–종로–청량리)'}],cap:'1899년에 개통된 철도와 전차 노선(약식).'}},
+{id:'e25',y:'1900',yr:1900,p:1,t:43,th:'F',ti:'칙령 제41호와 독도',k:'대한 제국은 울릉 군수가 석도(독도)를 관할하도록 규정했다. 독도는 역사적으로 우리 땅이다.',
+ s:['대한 제국 「칙령 제41호」(1900): 울릉도를 울도군으로 승격하고, 울릉 군수가 울릉도와 석도(독도)를 관할하도록 규정했다.','한국의 시민 사회는 칙령이 제정된 10월 25일을 독도의 날로 기념하고 있다.','지리적 근거: 독도는 울릉도에서 87.4km 떨어져 날씨가 맑으면 잘 보이지만, 157.5km 떨어진 일본 오키섬에서는 수평선 너머라 보이지 않는다.','교과서 탐구에는 512년부터 1952년까지 8개의 역사적 증거가 정리돼 있다(교과서 사료 탭 참고).'],
+ src:['d1','d2','d3','d4','d5','d6','d7','d8','d9'],q:'함께 탐구해요: 역사적 증거들을 참고해 일본의 주장을 반박해 보고, 독도 홍보물을 만들어 보자.',pg:172,
+ map:{v:'dk',m:[['울릉도','i','울릉도(986.7m)'],['독도','i','독도'],['오키섬','e','오키섬(일본)']],r:[{p:[['울릉도'],['독도']],c:BL,l:'87.4km',d:1},{p:[['독도'],['오키섬']],c:'#888',l:'157.5km',d:1}],cap:'독도의 지리적 위치: 울릉도에서는 독도가 충분히 보이지만, 오키섬에서는 수평선 너머라 보이지 않는다.'}},
+{id:'e26',y:'1904',yr:1904,p:1,t:43,th:'B',ti:'러일 전쟁',k:'한반도와 만주를 둘러싸고 일본과 러시아가 전쟁을 벌였고, 일본이 승리했다.',
+ s:['대한 제국은 러일 전쟁에서 승리한 일본의 강요로 을사늑약을 체결하게 된다.','러일 전쟁 풍자화: 일본이 러시아와 싸우도록 영국과 미국 등이 떠밀고 있다.','러일 전쟁을 일으킨 일본은 러시아 함대를 감시할 망루를 설치할 목적으로 독도를 주인 없는 섬이라며 불법 편입했다(1905).'],
+ pg:171,map:{v:'ea',m:[['한성','c'],['연해주','e','러시아'],['도쿄','e','일본']],cap:'러일 전쟁은 한반도와 만주를 차지하려는 두 나라의 전쟁이었다.'}},
+{id:'e27',y:'1905',yr:1905,p:1,t:43,th:'B',ti:'을사늑약',k:'일본의 강요로 외교권을 빼앗겼다.',
+ s:['대한 제국은 러일 전쟁에서 승리한 일본의 강요로 을사늑약을 체결해 외교권을 빼앗겼다.','을사늑약 체결 후 사회 각층에서 의병이 일어났고, 을사오적을 처단하려는 움직임도 있었다.'],
+ src:['s11'],pg:171,map:{v:'gh',m:[['한성','b','한성']],cap:'을사늑약은 한성에서 일본군의 위협 속에 체결됐다.'}},
+{id:'e28',y:'1905',yr:1905.3,p:1,t:43,th:'F',ti:'일본의 독도 불법 편입',k:'일본은 국제법상 원칙을 어기고 지방 정부 고시로 은밀히 독도를 편입했다.',
+ s:['러일 전쟁 중 일본은 망루 설치를 목적으로 독도를 주인 없는 섬이라며 불법 편입했다.','주인 없는 섬을 편입할 때는 주변국에 알리는 것이 국제법상 원칙임에도, 중앙 정부의 관보가 아닌 지방 정부인 시마네현의 「고시 제40호」로 은밀히 편입했다.','일본 시마네현 의회는 2005년 고시일을 \'다케시마의 날\'로 지정했다.','독도 강치는 일본의 과도한 포획으로 멸종됐다.'],
+ src:['d9','d6'],pg:173,map:{v:'dk',m:[['독도','i'],['울릉도','i'],['오키섬','e','오키섬(시마네현)']]}},
+{id:'e29',y:'1907',yr:1907,p:1,t:43,th:'C',ti:'헤이그 특사와 정미의병',k:'헤이그 특사 파견을 구실로 고종이 강제 폐위되고 군대가 해산되자, 의병 운동은 전쟁 수준으로 발전했다.',
+ s:['고종은 을사늑약의 부당함을 알리기 위해 네덜란드 헤이그 만국 평화 회의에 특사(이준·이상설·이위종)를 파견했다.','특사들은 일본의 방해로 회의장에 들어가지 못했고, 고종은 이를 구실 삼은 일본에 의해 강제로 폐위됐다.','대한 제국의 군대가 해산되고 경찰권마저 빼앗겼다.','대한 제국의 군인들도 의병에 가담해 의병 운동은 전쟁 수준으로 발전했다(다양한 계층으로 구성된 의병, 1907).'],
+ pg:171,map:{v:'kr',m:[['한성','c']],cap:'을사늑약 전후로 전국 곳곳에서 의병이 일어났다. (헤이그는 네덜란드에 있다.)'}},
+{id:'e30',y:'1907',yr:1907.5,p:1,t:43,th:'C',ti:'국채 보상 운동과 애국 계몽 운동',k:'실력을 키워 국권을 회복하려 했고, 국민이 직접 성금을 모아 나랏빚을 갚자고 나섰다.',
+ s:['교육·언론·산업 등 사회 전반의 실력을 키워 국권을 회복하려 했던 애국 계몽 운동이 펼쳐졌다.','일본의 강요로 빌려 온 차관 때문에 대한 제국의 나랏빚이 크게 늘자, 국민이 직접 성금을 모아 일본에 진 빚을 갚자는 국채 보상 운동이 일어났다.'],pg:171,map:{v:'kr',m:[['한성','c']]}},
+{id:'e31',y:'1909',yr:1909,p:1,t:43,th:'C',ti:'안중근의 하얼빈 의거',k:'만주 하얼빈에서 안중근이 한국 침략에 앞장선 이토 히로부미를 저격했다.',
+ s:['국권 침탈에 앞장선 사람을 처단하는 의거 활동이 잇달았다.','만주 하얼빈에서 안중근이 한국 침략에 앞장선 이토 히로부미를 저격했다.'],pg:171,map:{v:'ne',m:[['하얼빈','b','하얼빈 의거'],['한성','c']]}},
+{id:'e32',y:'1910',yr:1910,p:1,t:43,th:'B',ti:'국권 상실(경술국치)',k:'1910년 대한 제국은 국권을 잃고 일본의 식민지가 됐다.',
+ s:['을사늑약(1905) → 고종 강제 폐위·군대 해산(1907) → 국권 상실(1910)로 이어졌다.','1910년에 국권을 잃고 일본의 식민지가 됐다(경술국치).'],
+ q:'생각 UP 대한 제국이 일본에 국권을 빼앗긴 까닭은 무엇인지 말해 보고, 고종의 책임은 어느 정도인지 친구들과 함께 평가해 보자.',pg:171,map:{v:'kr',m:[['한성','c']]}},
+/* ===== 2. 국권 피탈과 극복 ===== */
+{id:'e33',y:'1910',yr:1910.4,p:2,t:44,th:'B',ti:'조선 총독부와 무단 통치',k:'헌병 경찰이 재판 없이 태형을 가하고, 한국인의 정치적 권리와 기본 자유를 빼앗았다.',
+ s:['일제는 조선 총독부를 설치해 무단 통치를 펼쳤다(총독부 건물은 1926년 완공).','헌병 경찰(군인이 경찰 업무까지 맡음)은 재판 없이 한국인을 처벌하고 태형을 가할 수 있었다.','이 시기 한국인은 정치적 권리, 언론·출판·집회·결사의 자유가 없었다.'],pg:174,map:{v:'kr',m:[['경성','c','조선 총독부(경성)']]}},
+{id:'e34',y:'1910~1918',yr:1910.6,p:2,t:44,th:'E',ti:'토지 조사 사업',k:'세금 수입을 확보하려 토지를 조사했고, 그 과정에서 많은 땅이 일본인에게 넘어갔다.',
+ s:['조선 총독부는 식민 통치에 기초가 될 세금 수입을 확보하려 토지 조사 사업을 벌였다(1910~1918).','이 과정에서 왕실 소유지 등이 국유화됐고, 동양 척식 주식회사와 일본인에게 넘어갔다.'],pg:174,map:{v:'kr',m:[['경성','c']]}},
+{id:'e35',y:'1911',yr:1911,p:2,t:44,th:'C',ti:'독립운동 기지와 신흥 강습소',k:'1910년대 독립운동가들은 만주·연해주에 기지를 세우고 독립군을 길렀다.',
+ s:['국내에서는 비밀 조직을 만들어 항일 투쟁을 모색했고, 해외로 망명해 독립운동을 이어 나갔다.','만주와 연해주로 간 사람들은 독립운동 기지를 건설해 일제와의 전쟁을 준비했고, 상하이에서 장기적인 투쟁을 준비하는 이들도 있었다.','이회영 형제들은 막대한 재산을 정리하고 만주로 가 한국인 정착촌을 만들었다. 이곳에 세운 신흥 강습소(1911)는 신흥 무관 학교로 발전해 독립군을 길러냈다.'],
+ pg:174,map:{v:'ea',m:[['신흥 강습소','e','신흥 강습소(남만주)'],['연해주','e'],['상하이','e'],['경성','c']]}},
+{id:'e36',y:'1919',yr:1919,p:2,t:44,th:'C',ti:'3·1 운동',k:'국내외에서 1,000회가 넘는 만세 시위가 일어나 독립 의지를 알렸고, 일제의 통치 방식을 바꿨다.',
+ s:['러시아 혁명 후 레닌은 식민지 민족 운동 지원을 약속했고, 제1차 세계 대전이 끝날 무렵 미국의 윌슨은 민족 자결주의를 내세웠다.','민족 운동가들이 독립 선언과 만세 시위를 계획했고, 무단 통치에 시달리던 민중도 참여해 전국으로 퍼졌다.','3월부터 5월까지 1,000회가 넘는 시위가 일어났고, 만주·연해주·일본·미주 등에서도 시위가 벌어졌다.','일제는 폭력적으로 진압했지만 식민 통치 방식을 바꿔야 했다. 3·1 운동은 민족 운동이 활발히 전개되는 밑거름이 됐다.'],
+ src:['s15'],pg:175,
+ map:{v:'kr',b:[['평안도',125.6,39.8,276],['함경도',129.0,41.3,144],['황해도',125.5,38.4,180],['경기도/경성부',127.0,37.5,415],['강원도',128.55,37.85,81],['충청도',127.35,36.45,225],['경상도',128.6,35.75,273],['전라도',126.95,35.1,89]],cap:'국내외 3·1 운동 시위 횟수(국사편찬위원회). 국외 115건: 만주 86, 연해주 11, 북미 11, 러시아 2, 하와이 2, 중남미 2, 일본 1.'}},
+{id:'e37',y:'1919',yr:1919.3,p:2,t:44,th:'A',ti:'대한민국 임시 정부 수립',k:'상하이에 세운 임시 정부는 주권이 국민에게 있는 민주 공화국을 선언했다.',
+ s:['3·1 운동 이후 여러 곳에서 임시 정부를 세우려는 노력이 모여 중국 상하이에서 대한민국 임시 정부가 수립됐다.','대한 제국을 복구한 것이 아니라, 주권이 국민에게 있는 민주 공화국임을 선언했다.'],
+ src:['s14'],q:'생각 UP 대한민국 임시 정부가 만든 헌법들을 검색해 오늘날 헌법에 어떤 영향을 줬는지 말해 보자.',pg:175,map:{v:'ea',m:[['상하이','c','대한민국 임시 정부(상하이)'],['경성','e']]}},
+{id:'e38',y:'1920',yr:1920,p:2,t:44,th:'C',ti:'봉오동 전투와 청산리 대첩',k:'홍범도와 김좌진 등이 이끄는 독립군이 대규모 일본군을 물리쳤다.',
+ s:['3·1 운동을 계기로 만주에 독립군 부대가 많이 만들어졌다.','독립군은 국내에 진입해 관공서를 습격하고, 일본 군경과 전투를 벌였다.','일제가 대규모 군대를 보내 공격해 오자, 홍범도와 김좌진 등이 이끄는 독립군이 봉오동과 청산리에서 물리쳤다.'],pg:175,map:{v:'ne',m:[['봉오동','b','봉오동 전투'],['청산리','b','청산리 대첩'],['경성','c']]}},
+{id:'e39',y:'1920년대',yr:1920.3,p:2,t:45,th:'B',ti:'일제의 민족 분열 통치',k:'겉으로는 통치 방식을 바꿨지만, 실제로는 친일 세력을 키워 민족을 분열시키려 했다.',
+ s:['3·1 운동 이후 일제는 헌병 경찰을 민간인 경찰로 바꾸고, 태형을 폐지했으며, 신문·잡지 발행과 단체 설립도 허용했다.','그러나 이는 친일 세력을 양성해 민족을 분열시키려는 의도였다.','경찰 숫자는 더 늘었고, 신문·잡지는 검열받았으며, 독립운동과 사회주의 운동을 탄압하려 치안 유지법이 만들어졌다.'],pg:176,map:{v:'kr',m:[['경성','c']]}},
+{id:'e40',y:'1920년대',yr:1920.6,p:2,t:45,th:'E',ti:'일본 자본의 침투와 산미 증식 계획',k:'쌀 생산은 늘었지만 더 많은 쌀이 일본으로 빠져나가 한국의 식량 사정은 더 나빠졌다.',
+ s:['일제는 회사 설립 규정을 완화해 일본 기업이 많이 생겼고, 한국인 자본가도 일부 등장했다.','산미 증식 계획으로 쌀 생산을 늘려 일본으로 가져가 쌀 가격을 안정시키려 했다.','일부 지주는 이익을 누렸지만, 늘어난 양보다 더 많은 쌀이 유출되어 한국의 식량 사정은 더 나빠졌다.'],pg:176,map:{v:'kr',m:[['군산','e','군산항(쌀 반출)']],cap:'사진: 쌀이 쌓여 있는 1920년대 군산항.'}},
+{id:'e41',y:'1920년대',yr:1920.9,p:2,t:45,th:'C',ti:'민족주의와 사회주의',k:'실력 양성 운동을 펼친 민족주의자와 농민·노동자 투쟁을 지원한 사회주의자로 민족 운동이 나뉘었다.',
+ s:['강대국이 식민지를 포기하지 않고 민족 자결주의가 지켜지지 않자 사회주의를 받아들이는 사람이 많아졌다. 소련 정부가 민족 운동을 지원하자 이런 경향은 더 커졌다.','민족주의자들은 물산 장려 운동, 민립 대학 설립 운동 같은 실력 양성 운동을 펼쳤다.','사회주의자들은 수탈당하는 농민과 노동자의 소작 쟁의와 노동 쟁의를 적극 지원했다.'],
+ src:['s16'],q:'생각 UP 많은 독립운동가가 사회주의를 받아들인 까닭은 무엇일까?',pg:176,map:{v:'kr',m:[['경성','c']]}},
+{id:'e42',y:'1919~1924',yr:1922,p:2,t:45,th:'C',ti:'의열단의 의거',k:'김원봉이 만든 의열단은 일제 주요 인물 암살과 통치 기구 폭파로 강한 독립 의지를 보여 줬다.',
+ s:['김원봉은 암살과 파괴를 내걸고 의열단을 만들었다(1919).','김익상: 조선 총독부에 폭탄을 던지고(1921), 상하이에서 일본군 대장 암살을 시도했다(1922).','김상옥: 종로 경찰서에 폭탄을 던지고 종로 일대에서 경찰과 총격전을 벌였다(1923).','김지섭: 도쿄 대지진(1923) 때 벌어진 한국인 학살을 응징하려 일본 천황의 궁에 폭탄을 던졌으나 불발했다(1924).','김원봉은 이후 의거 활동의 한계를 깨닫고 군사 조직인 조선 의용대를 만들었다.'],
+ pg:177,map:{v:'ea',m:[['경성','b','경성(총독부·종로 경찰서)'],['상하이','b'],['도쿄','b']],cap:'교과서 지도 「1920년대 항일 투쟁」의 의열단 활동 지역.'}},
+{id:'e43',y:'1920년대',yr:1923,p:2,t:45,th:'C',ti:'독립군의 재정비와 3부',k:'간도 학살과 자유시의 충돌을 겪은 독립군은 만주에 3부를 세웠다.',
+ s:['청산리 대첩 이후 일제는 간도의 한국인들을 학살하고 마을을 파괴했다.','독립군은 러시아로 이동했지만 자유시에서 부대 간 충돌이 벌어져 큰 피해가 발생했다.','일부는 만주로 돌아와 군사 자치 정부인 3부(참의부·정의부·신민부)를 세웠다. 3부는 만주의 한국인을 보호하고 다스리는 정부 역할을 했다.','1920년대 후반 3부 통합 움직임도 있었으나 완전한 통합에 이르지는 못했다.'],
+ pg:177,map:{v:'ne',m:[['참의부','e'],['정의부','e'],['신민부','e'],['자유시','s','자유시(러시아)'],['경성','c']],cap:'3부의 위치는 교과서 지도를 따랐고, 자유시 위치는 보충 표시이다.'}},
+{id:'e44',y:'1926',yr:1926,p:2,t:45,th:'C',ti:'6·10 만세 운동',k:'순종의 장례식 날 3·1 운동을 재현하려 한 만세 시위. 좌우 연대의 계기가 됐다.',
+ s:['1926년 순종이 사망하자 사회주의 세력과 민족주의 세력, 학생 단체들이 힘을 합쳐 만세 시위를 전개했다.','순종의 장례식 때 3·1 운동을 재현하려 했고, 준비 과정에서 민족주의 세력과 사회주의 세력이 연대했다.','이를 계기로 좌우가 힘을 합쳐 신간회를 결성했다.'],pg:177,map:{v:'kr',m:[['경성','b','경성(순종 장례식)']]}},
+{id:'e45',y:'1927',yr:1927,p:2,t:45,th:'C',ti:'신간회 결성',k:'좌우가 힘을 합친 최대 민족 운동 단체. 일제의 탄압과 좌우 갈등으로 해산했다.',
+ s:['6·10 만세 운동을 계기로 좌우가 힘을 합쳐 신간회를 결성했다(흔히 우파는 민족주의 세력, 좌파는 사회주의 세력).','신간회는 최대 민족 운동 단체로 발전해 여러 사회 운동을 지원했다.','광주 학생 항일 운동 때 진상 조사를 통해 이를 전국에 알렸다.','일제의 탄압과 좌우 갈등이 심해져 결국 해산했다.'],pg:177,map:{v:'kr',m:[['경성','c'],['광주','e','광주(진상 조사)']]}},
+{id:'e46',y:'1929',yr:1929,p:2,t:45,th:'C',ti:'광주 학생 항일 운동',k:'한일 학생 충돌에서 시작해 전국으로 번진, 3·1 운동 이후 최대의 대중 운동.',
+ s:['한일 학생 간 충돌에서 시작됐지만, 그 밑바탕에는 민족 차별에 대한 불만이 깔려 있었다.','전국의 학교로 번져 3·1 운동 이후 최대 대중 운동으로 발전했다.'],pg:177,map:{v:'kr',m:[['광주','b','광주(학생 항일 운동)'],['경성','c']]}},
+{id:'e47',y:'1931',yr:1931.2,p:2,t:45,th:'E',ti:'강주룡의 을밀대 투쟁',k:'평양 을밀대 지붕에 올라 회사의 일방적인 임금 인하에 맞섰다.',
+ s:['사회주의자들은 농민과 노동자의 소작 쟁의와 노동 쟁의를 적극 지원했다.','강주룡은 평양 을밀대 지붕 위에 올라가 회사의 일방적인 임금 인하에 맞서 투쟁을 벌였다(1931).'],pg:176,map:{v:'kr',m:[['평양','b','을밀대(평양)']]}},
+{id:'e48',y:'1931',yr:1931,p:2,t:46,th:'B',ti:'만주 사변',k:'대공황의 위기를 침략 전쟁으로 넘으려 한 일제가 만주를 침략했다.',
+ s:['대공황으로 세계 경제가 큰 혼란을 겪자, 일제는 침략 전쟁을 벌여 위기를 극복하려 했다.','일제는 만주를 침략했다(만주 사변). 이후 한국과 중국 간의 항일 연합 전선은 더욱 긴밀해졌다.'],pg:178,map:{v:'ea',m:[['만주(선양)','b','만주 사변(1931)'],['경성','c']]}},
+{id:'e49',y:'1932',yr:1932,p:2,t:46,th:'C',ti:'윤봉길 의거',k:'한인 애국단 윤봉길의 상하이 의거로 중국 국민당 정부가 임시 정부를 지원하게 됐다.',
+ s:['윤봉길은 김구가 조직한 한인 애국단의 단원이었다.','1932년 상하이에서 폭탄을 던져 일본군 지휘관 여러 명을 살상했다.','이 사건은 중국 국민당 정부가 대한민국 임시 정부를 지원하는 계기가 됐다.'],pg:179,map:{v:'ea',m:[['상하이','b','상하이 의거(1932)']]}},
+{id:'e50',y:'1937',yr:1937,p:2,t:46,th:'B',ti:'중일 전쟁',k:'만주를 침략한 일제가 중일 전쟁을 일으켰고, 전쟁 중 난징 대학살이 벌어졌다.',
+ s:['만주를 침략한 후 중일 전쟁을 일으킨 일제는 전쟁이 길어지자 동남아시아를 침략했다.','중일 전쟁 중 난징 대학살이 일어났다.'],pg:178,map:{v:'ea',m:[['난징','b','난징 대학살'],['베이징','e'],['상하이','e']]}},
+{id:'e51',y:'1938',yr:1938,p:2,t:46,th:'B',ti:'민족 말살 정책과 전시 수탈',k:'한국인의 민족정신을 없애려 하고, 국가 총동원법으로 물자와 사람을 강제로 빼앗았다.',
+ s:['내선일체(한국인과 일본인은 하나)를 내세워 「황국 신민 서사」를 외우게 하고, 신사 참배와 일본식 성명을 강요했으며, 학교에서 한국어 사용도 금지했다.','「국가 총동원법」(1938)을 제정해 전쟁에 필요한 물자와 인력을 수탈했다.','식량과 금속을 강제로 공출했고, 많은 사람을 전쟁에 동원하거나 공장과 탄광에서 강제 노동을 시켰다.','여성들을 일본군 \'위안부\'로 강제 동원하기도 했다.'],pg:178,map:{v:'kr',m:[['경성','c']]}},
+{id:'e52',y:'1938',yr:1938.5,p:2,t:46,th:'C',ti:'조선 의용대 창설',k:'중국 국민당의 지원으로 창설된 조선 의용대는 이후 조선 의용군과 한국광복군으로 나뉘었다.',
+ s:['조선 민족 전선 연맹은 1938년 중국 국민당의 지원을 받아 조선 의용대를 창설했다.','이후 조선 독립 동맹에 합류한 부대와 한국광복군에 합류한 부대로 분리됐다.'],pg:179,
+ map:{v:'cn',m:[['한커우','c','한커우(창설)'],['뤄양','e'],['타이항산','e','화북 지역'],['옌안','e'],['충칭','e']],r:[{p:[['한커우'],['뤄양'],['타이항산'],['옌안']],c:VI,l:'조선 의용대의 이동 경로'},{p:[['한커우'],[110,30.3],['충칭']],c:VI,l:'일부는 한국광복군에 합류',d:1}],cap:'교과서 지도 「국내외 독립을 위한 노력」을 바탕으로 한 약식 경로.'}},
+{id:'e53',y:'1940',yr:1940,p:2,t:46,th:'C',ti:'한국광복군 창설',k:'임시 정부는 충칭에서 한국광복군을 창설하고 연합군과 함께 국내 진공 작전을 계획했다.',
+ s:['대한민국 임시 정부는 중국 국민당의 지원을 받아 1940년에 한국광복군을 창설했다.','연합군과 합동 작전을 전개했고, 미국 전략 정보국(OSS)과 협력해 국내 진공 작전을 계획하기도 했다.'],pg:179,
+ map:{v:'cn',m:[['상하이','e'],['항저우','e'],['전장','e'],['창사','e'],['광저우','e'],['류저우','e'],['치장','e'],['충칭','c','충칭(한국광복군 창설)']],r:[{p:[['상하이'],['항저우'],['전장'],['창사'],['광저우'],['류저우'],['치장'],['충칭']],c:'#17708f',l:'대한민국 임시 정부의 이동 경로'}],cap:'임시 정부의 이동 경로: 상하이 → 항저우 → 전장 → 창사 → 광저우 → 류저우 → 치장 → 충칭.'}},
+{id:'e54',y:'1941',yr:1941,p:2,t:46,th:'A',ti:'태평양 전쟁과 임시 정부의 건국 강령',k:'일제가 태평양 전쟁을 일으켰고, 임시 정부는 삼균주의를 담은 건국 강령을 발표했다.',
+ s:['미국과 영국 등이 일제의 침략을 막으려 경제적 제재를 가하자, 일제는 진주만을 기습 공격해 태평양 전쟁을 일으켰다.','임시 정부는 건국 강령(1941)에서 민주 제도를 바탕으로 한 건국, 정치·경제·교육의 균등(삼균주의), 보통 선거와 무상 의무 교육을 제시했다.','국내외 항일 운동 단체들은 각각 독립 이후 나아갈 방향으로 민주 공화국을 제시했다.'],
+ src:['s17','s18','s19'],q:'생각 UP 독립운동가들이 공통적으로 원했던 새로운 나라의 모습이 무엇인지 생각해 보자.',pg:179,map:{v:'cn',m:[['충칭','c','임시 정부(충칭)']]}},
+{id:'e55',y:'1942',yr:1942,p:2,t:46,th:'C',ti:'조선 독립 동맹과 조선 의용군',k:'한국인 사회주의 계열 독립운동 단체가 조선 의용군을 조직해 중국 공산당과 함께 싸웠다.',
+ s:['조선 독립 동맹은 한국인 사회주의자 계열 독립운동 단체이다.','1942년에 조선 의용군이라는 부대를 조직했고, 중국 공산당과 연합해 일제에 맞섰다.','건국 강령(1942)에서 보통 선거에 의한 민주 정권과 각종 자유의 확보를 내세웠다.'],src:['s18'],pg:179,map:{v:'cn',m:[['옌안','c','조선 독립 동맹(옌안)']]}},
+{id:'e56',y:'1944',yr:1944,p:2,t:46,th:'A',ti:'조선 건국 동맹',k:'다가올 광복에 대비해 여운형을 중심으로 국내 세력이 비밀리에 결성했다.',
+ s:['다가올 광복에 대비하기 위해 1944년 국내의 여러 세력이 여운형을 중심으로 비밀리에 결성한 독립운동 단체이다.','건국 강령(1944)에서 민주주의 원칙에 따른 국가 건설, 노동자와 농민 해방을 내세웠다.'],src:['s19'],pg:179,map:{v:'kr',m:[['경성','c','조선 건국 동맹(경성)']]}},
+{id:'e57',y:'1945',yr:1945,p:2,t:46,th:'B',ti:'원자 폭탄 투하와 광복',k:'소련 참전과 원자 폭탄 투하로 일제가 무조건 항복하면서 한국은 독립을 맞이했다.',
+ s:['전쟁 막바지에 소련이 참전하고 미국이 히로시마·나가사키에 원자 폭탄을 투하했다.','일제는 무조건 항복을 선언했고, 이로써 한국은 독립을 맞이했다.'],pg:178,map:{v:'ea',m:[['히로시마','b'],['나가사키','b'],['경성','c']]}},
+/* ===== 3. 민주주의 발전 ===== */
+{id:'e58',y:'1945',yr:1945.6,p:3,t:47,th:'B',ti:'광복과 38도선 분할 점령',k:'일본군 무장 해제를 구실로 미국과 소련이 38도선을 긋고 남북을 나누어 점령했다.',
+ s:['1945년 8월 15일, 일본의 무조건 항복으로 광복을 맞이하면서 새로운 국가 건설에 대한 기대가 높아졌다.','미국과 소련은 일본군의 무장을 해제한다는 구실로 38도선을 긋고 각각 남쪽과 북쪽을 점령했다.','광복 직후에는 38도선을 자유롭게 오갈 수 있었으나, 냉전이 심해지면서 점차 이동이 제한됐다.','여운형, 이승만, 김구가 각각 정당을 조직했고 박헌영, 김일성 등 사회주의 세력도 지지 기반을 넓혔다. 이념에 따라 우파와 좌파로 나뉘어 대립했다.'],
+ pg:180,map:{v:'kr',ln:['38'],m:[['서울','c','서울(미군 점령)'],['평양','c','평양(소련군 점령)']],cap:'38도선: 미국과 소련의 분할 점령 경계.'}},
+{id:'e59',y:'1945',yr:1945.9,p:3,t:47,th:'A',ti:'모스크바 3국 외상 회의와 신탁 통치 갈등',k:'5년 이내 신탁 통치 결정을 두고 우파는 반대, 중도파·좌파는 지지하며 갈등했다.',
+ s:['모스크바 3국 외상 회의에서 임시 민주 정부 수립을 전제로 5년 이내의 신탁 통치를 결정했다(1945).','김구와 이승만 등 우파는 신탁 통치에 반대했지만, 중도파와 좌파는 임시 정부 수립의 중요성을 강조하며 결정을 지지했다.','미국과 소련도 임시 정부 수립을 위해 회의를 열었으나 협상이 잘 이뤄지지 않았고, 정부 수립은 계속 늦어졌다.'],pg:180,map:{v:'kr',ln:['38'],m:[['서울','c']]}},
+{id:'e60',y:'1946',yr:1946,p:3,t:47,th:'A',ti:'정읍 발언과 좌우 합작 운동',k:'이승만은 남한 단독 정부를 주장했고, 여운형·김규식은 통일 정부를 위해 좌우 합작을 추진했다.',
+ s:['북한은 김일성을 위원장으로 하는 정부 조직을 준비했고, 남한에서도 이승만이 단독 정부 수립을 주장했다(정읍 발언).','1946년 여운형과 김규식은 통일 정부 수립을 위해 좌우 합작 운동을 펼쳤으나, 여운형이 암살되는 등 실패로 끝났다.'],
+ src:['s20'],pg:181,map:{v:'kr',ln:['38'],m:[['정읍','e','정읍(정읍 발언)'],['서울','c'],['평양','c']]}},
+{id:'e61',y:'1948',yr:1948.2,p:3,t:47,th:'A',ti:'남북 협상',k:'남한만의 총선거가 결정되자 김구와 김규식이 평양에서 김일성과 회담했으나 성과가 없었다.',
+ s:['국제 연합(UN)이 38도선 이남만의 총선거를 결정했다.','남북 분단을 우려한 김구와 김규식 등은 김일성과 회담을 열었지만(남북 협상) 별다른 성과를 거두지 못했다.'],pg:181,map:{v:'kr',ln:['38'],m:[['서울','c'],['평양','e','평양(남북 협상)']],r:[{p:[['서울'],['평양']],c:BL,l:'김구 일행의 이동',d:1}]}},
+{id:'e62',y:'1948',yr:1948.3,p:3,t:47,th:'B',ti:'제주 4·3 사건',k:'단독 선거에 반대한 봉기와 진압 과정에서 수많은 제주도민이 무고하게 희생됐다.',
+ s:['38도선 이남만의 단독 선거가 결정되자, 제주도에서는 1948년 4월 3일에 좌파 무장대와 일부 주민이 통일 정부 수립을 주장하며 봉기했다.','이듬해 무장 봉기는 실패로 끝났으나 1954년 9월 21일까지 간헐적인 충돌과 진압이 이어졌다.','이 과정에서 국군과 경찰, 무장 봉기대에 의해 수많은 제주도민이 무고하게 희생됐다.','너븐숭이(제주 조천)에는 4·3 사건 때 희생된 어린아이들이 묻혀 있다.'],pg:181,map:{v:'kr',m:[['제주(조천)','b','너븐숭이(제주 조천)']]}},
+{id:'e63',y:'1948',yr:1948.6,p:3,t:47,th:'A',ti:'5·10 총선거와 대한민국 정부 수립',k:'최초의 민주적 선거로 제헌 국회가 구성되고, 1948년 8월 15일 대한민국 정부가 수립됐다.',
+ s:['5·10 총선거로 성립된 제헌 국회는 국호를 대한민국으로 정하고 제헌 헌법을 공포했다. 대한민국이 3·1 운동의 독립 정신을 계승한 민주 공화국임을 밝혔다.','국회는 이승만을 대통령으로 선출하고, 1948년 8월 15일 대한민국 정부 수립을 선포했다.','9월 9일에는 북한이 이른바 조선 민주주의 인민 공화국 수립을 선포했다.'],
+ src:['s21'],q:'생각 UP 당시 상황에서 통일 정부를 수립할 수 있는 최선의 방법은 무엇이었을지 이야기해 보자.',pg:181,map:{v:'kr',ln:['38'],m:[['서울','c','대한민국 정부 수립(1948.8.15.)'],['평양','c','북한 정권 수립(1948.9.9.)']]}},
+{id:'e64',y:'1950.6.',yr:1950.4,p:3,t:48,th:'B',ti:'6·25 전쟁 ① 북한군의 남침',k:'북한이 남침해 3일 만에 서울을 점령하고 낙동강 부근까지 내려왔다.',
+ s:['분단 이후 소련과 중국의 지원을 받은 북한이 1950년 6월 25일 남침을 강행해 6·25 전쟁이 발발했다.','북한은 남침 3일 만에 서울을 점령하고 빠른 속도로 낙동강 부근까지 진출했다(국군의 최후 방어선, 1950. 9.).','이승만 정부는 북한군의 남하를 늦추기 위해 한강 인도교를 폭파했다.','전쟁 초 후퇴하던 국군은 대전 형무소 수감자들을 학살했고, 이후 대전을 점령한 북한군도 민간인들을 학살했다. 전쟁 중 민간인 학살이 곳곳에서 일어났다.'],
+ pg:182,map:{v:'kr',ln:['38','nak'],m:[['평양','c'],['서울','b','서울 점령(1950.6.)'],['대전','e'],['대구','e'],['부산','c']],r:[{p:[['평양'],[126.5,38.4],[126.98,37.75]],c:RED,l:'북한군의 남침'},{p:[[127.1,37.4],['대전']],c:RED},{p:[[127.5,36.25],[128.25,35.95]],c:RED},{p:[[128.75,38.3],[129.25,36.5]],c:RED}],cap:'1950년 6~9월: 북한군의 남침과 낙동강 방어선.'}},
+{id:'e65',y:'1950.9.',yr:1950.7,p:3,t:48,th:'B',ti:'6·25 전쟁 ② 유엔군 참전과 인천 상륙 작전',k:'16개국 유엔군이 인천 상륙 작전으로 서울을 되찾고 압록강 유역까지 진출했다.',
+ s:['미국을 포함해 16개국이 참가한 유엔군은 인천 상륙 작전으로 서울을 되찾았다(서울 수복, 1950. 9.).','이후 유엔군과 국군은 38도선을 넘어 북한 지역 대부분을 장악하고 압록강 유역까지 진출했다.'],
+ pg:182,map:{v:'kr',ln:['38'],m:[['인천','b','인천 상륙 작전(1950.9.)'],['서울','c','서울 수복'],['평양','e'],['압록강 유역','e'],['청진','e'],['부산','e']],r:[{p:[[125.6,37.25],['인천']],c:BL,l:'유엔군의 진격'},{p:[['서울'],[126.4,38.4],['평양']],c:BL},{p:[['평양'],['압록강 유역']],c:BL},{p:[[128.9,36.3],[128.5,37.8],[127.9,38.9],[129.3,40.6],['청진']],c:BL},{p:[[128.5,35.7],[127.4,36.9]],c:BL}],cap:'1950년 9~10월: 유엔군과 국군의 반격.'}},
+{id:'e66',y:'1950.10.',yr:1950.9,p:3,t:48,th:'B',ti:'6·25 전쟁 ③ 중국군의 참전과 흥남 철수',k:'중국군의 개입으로 전세가 역전되어 서울을 다시 빼앗기고, 많은 피란민과 이산가족이 생겼다.',
+ s:['중국이 전쟁에 개입해 북한을 지원하면서 전세가 역전됐다(중국군 개입, 1950. 10.).','서울을 다시 빼앗겼고, 전선이 38도선 이남으로 내려갔다.','이 과정에서 많은 피란민과 이산가족이 발생했다(흥남 철수, 1950. 12.).'],
+ pg:182,map:{v:'kr',ln:['38'],m:[['압록강 유역','b','중국군 개입(1950.10.)'],['흥남','e','흥남 철수(1950.12.)'],['평양','e'],['서울','b']],r:[{p:[[125.5,40.9],[125.75,39.3]],c:RED,l:'중국군·북한군의 공세'},{p:[[126.9,41.1],[127.0,39.4]],c:RED},{p:[['평양'],[126.6,38.3],[126.98,37.75]],c:RED},{p:[[127.1,37.4],[127.4,37.0]],c:RED},{p:[['흥남'],[129.3,38.2],[129.4,35.6]],c:'#555',l:'흥남 철수(해상)',d:1}],cap:'1950년 10월~1951년 초: 중국군의 참전과 후퇴.'}},
+{id:'e67',y:'1953',yr:1953,p:3,t:48,th:'B',ti:'정전 협정과 전쟁이 남긴 피해',k:'2년의 회담 끝에 정전 협정이 맺어졌지만, 수백만 명이 희생되고 분단은 더 굳어졌다.',
+ s:['38도선 부근에서 공방전이 계속되는 가운데 약 2년간 정전 회담이 열렸다. 주요 쟁점은 군사 분계선 설정과 포로 송환 방법이었다.','이승만 정부는 정전에 반대했지만, 유엔군과 중국군, 북한군 대표의 합의로 1953년 정전 협정을 맺었다.','군인과 민간인을 합해 수백만 명의 인명 피해가 발생했고, 대부분의 산업 시설이 파괴되어 식량과 생활필수품이 부족해졌다.','남북 간 불신과 적대감이 깊어져 분단 상태가 더 굳어졌다.'],
+ src:['s22'],q:'검색 UP 6·25 전쟁으로 아픔을 겪은 사람들(이산가족, 학도병, 전쟁고아)을 더 검색해 보자.',pg:183,map:{v:'kr',ln:['38','dmz'],m:[['판문점','c','판문점'],['개성','e'],['철원','e'],['서울','e']],cap:'군사 분계선(휴전선)과 판문점. 휴전선 위치는 약식으로 그렸다.'}},
+{id:'e68',y:'1952',yr:1952,p:3,t:49,th:'D',ti:'대통령 직선제 개헌',k:'국회 간선으로 당선이 어려워지자, 전쟁 중 국회 의원들을 위협해 직선제로 헌법을 바꿨다.',
+ s:['1950년 총선거에서 이승만의 반대 세력이 국회에 다수 진출했다.','국회에서 치르는 간접 선거로 대통령 당선이 어려워지자, 이승만은 1952년 전쟁 중에 국회 의원들을 위협해 대통령 간선제에서 직선제로 헌법을 개정했다.','사진: 임시 수도 부산에서 야당 국회 의원들을 버스에 태워 연행하는 헌병대(1952).'],pg:184,map:{v:'kr',m:[['부산','c','부산(임시 수도)']]}},
+{id:'e69',y:'1954',yr:1954,p:3,t:49,th:'D',ti:'초대 대통령 중임 제한 철폐 개헌',k:'초대 대통령에게는 중임 제한을 적용하지 않도록 또다시 헌법을 바꿨다.',
+ s:['1954년에는 초대 대통령에게 중임 제한 규정을 적용하지 않도록 또다시 헌법을 바꿨다.','이를 바탕으로 1956년 대통령 선거에서 당선된 이승만은 반공을 앞세워 국민의 자유와 권리를 제한했다.','이승만 우상화를 위해 곳곳에 초상화가 걸리고 동상이 세워졌다(남산 이승만 동상, 1956).'],pg:184,map:{v:'kr',m:[['서울','c']]}},
+{id:'e70',y:'1950년대',yr:1954.5,p:3,t:49,th:'E',ti:'이승만 정부의 경제 정책(원조 경제)',k:'미국의 원조로 소비재 공업이 발전했지만, 값싼 외국 농산물로 농민은 어려워졌다.',
+ s:['이승만 정부는 전쟁으로 어려워진 경제를 안정시키기 위해 미국의 경제 원조를 활용했다.','원조는 농산물이나 밀가루·설탕·면화 등 공업 원료가 중심이어서 제분·제당·면방직 등 소비재 공업 발전에 기여했다.','그러나 값싼 외국 농산물 때문에 농산물 가격이 내려가 농민들은 큰 어려움을 겪었다.','정부의 특혜를 받은 대기업을 중심으로 한 자본주의 체제가 자리 잡았다.'],src:['s23'],pg:184,map:{v:'kr',m:[['서울','c']]}},
+{id:'e71',y:'1958',yr:1958,p:3,t:49,th:'D',ti:'진보당 사건',k:'정치 탄압으로 진보당이 해산되고 조봉암이 사형당했다. 2011년 재심에서 무죄 판결을 받았다.',
+ s:['\'진보당 사건\'이라 불리는 정치 탄압 사건으로, 진보당은 강제 해산당하고 조봉암은 사형당했다.','유족의 요구로 2011년 재심이 이뤄져 대법원으로부터 무죄 판결을 받았다.'],pg:184,map:{v:'kr',m:[['서울','c']]}},
+{id:'e72',y:'1960.3.',yr:1960.2,p:3,t:49,th:'D',ti:'3·15 부정 선거와 마산 의거',k:'이기붕을 부통령으로 만들려고 부정 선거를 저지르자 마산에서 항의 시위가 일어났다.',
+ s:['물가 폭등과 실업 증가 등 경제 문제로 국민의 불만이 컸고, 이승만 정부와 자유당은 각종 부정부패를 저질렀다.','1960년 자유당의 이기붕을 부통령에 당선시키기 위해 3·15 부정 선거를 자행했다(투표함 바꿔치기, 뇌물 제공 등).','3월 15일 부정 선거에 항의하는 시위가 마산에서 일어났다(3·15 의거).','진압 과정에서 사망한 김주열 학생의 시신이 4월 11일에 발견되면서 시민의 분노가 다시 폭발했다.'],pg:185,map:{v:'kr',m:[['마산','b','마산(3·15 의거)'],['서울','c']]}},
+{id:'e73',y:'1960.4.',yr:1960.4,p:3,t:49,th:'D',ti:'4·19 혁명',k:'학생과 시민들이 독재 정권을 무너뜨리고 민주주의를 되찾은 민주 혁명.',
+ s:['4월 19일 시위대가 대통령이 있는 경무대로 향하자 경찰이 총을 쏘아 많은 사상자가 발생했다. 이후 시위는 전국으로 퍼져 각계각층이 참여했다.','계속되는 시위에 이승만은 4월 26일 대통령직에서 물러나 하와이로 망명했다.','이후 장면 내각이 들어섰다.','4·19 혁명은 학생과 시민들이 독재 정권을 무너뜨리고 민주주의를 되찾은 민주 혁명이었다. 남산의 이승만 동상은 1960년에 철거됐다.'],
+ src:['s24'],q:'생각 UP 다음 문장을 완성해 보자. "오늘날 우리에게 4·19 혁명이란 ______이다."',pg:185,map:{v:'kr',m:[['서울','b','경무대(서울)'],['마산','e']]}},
+{id:'e74',y:'1961',yr:1961.4,p:3,t:50,th:'D',ti:'5·16 군사 정변',k:'박정희와 일부 군인이 정변을 일으켜 권력을 장악했다.',
+ s:['장면 내각은 경제 개발 5개년 계획을 수립하는 등 개혁에 나섰고, 4·19 혁명 이후 다양한 민주화 요구들이 쏟아졌다.','박정희와 일부 군인은 북한의 위협과 사회 혼란을 구실로 군사 정변을 일으켜 권력을 장악했다(1961).','박정희는 민간에 정권을 넘긴다는 약속을 어기고 대통령 선거에 출마해 당선됐다.'],pg:186,map:{v:'kr',m:[['서울','c']]}},
+{id:'e75',y:'1960~70년대',yr:1962,p:3,t:50,th:'E',ti:'국가 주도의 경제 개발과 \'한강의 기적\'',k:'국가 주도로 1960년대 경공업, 1970년대 중화학 공업을 키워 수출이 크게 늘었다.',
+ s:['박정희 정부는 반공과 함께 경제 성장으로 권력의 정당성을 갖추려 했다.','장면 내각의 경제 개발 5개년 계획을 수정 적용해, 국가 주도로 1960년대에는 경공업, 1970년대에는 중화학 공업을 발전시켰다.','정부가 기업을 적극 지원해 수출할 제품을 생산했고, 70년대에는 수출액이 크게 늘어 \'한강의 기적\'이라 불리는 성장을 일궜다(100억 불 수출, 1977).'],
+ src:['s25'],pg:186,map:{v:'kr',m:[['포항','e','포항 제철소'],['울산','e','울산 공업탑'],['서울','c']]}},
+{id:'e76',y:'1965',yr:1965,p:3,t:50,th:'E',ti:'한·일 협정과 베트남 파병',k:'경제 개발 자금을 얻었지만, 식민 지배의 책임을 묻지 못한 \'굴욕 외교\'라는 비판과 장병 희생이 뒤따랐다.',
+ s:['박정희 정부는 경제 개발에 필요한 자금을 마련하기 위해 한·일 협정을 체결했다(1965).','일본으로부터 많은 자금을 받았지만, 식민 지배의 불법성이나 책임을 제대로 묻지 못해 \'굴욕 외교\'라는 비판을 받았다(한·일 협정 반대 학생 시위, 1964).','베트남 전쟁에 한국군을 파병한 대가로 미국으로부터 많은 자금을 확보했지만, 수많은 장병이 희생됐다.'],pg:186,map:{v:'kr',m:[['서울','c']]}},
+{id:'e77',y:'1969',yr:1969,p:3,t:50,th:'D',ti:'3선 개헌',k:'박정희 정부는 장기 집권을 위해 연속 3회까지 대통령 취임이 가능하도록 헌법을 바꿨다.',
+ s:['박정희 정부는 장기 집권을 위해 연속으로 3회까지 대통령 취임이 가능하도록 헌법을 바꿨다(3선 개헌, 1969).'],pg:187,map:{v:'kr',m:[['서울','c']]}},
+{id:'e78',y:'1970',yr:1970,p:3,t:50,th:'E',ti:'전태일 분신',k:'"근로 기준법을 지켜라", "우리는 기계가 아니다"라고 외치며 노동자의 현실을 알렸다.',
+ s:['박정희 정부의 경제 성장은 열악한 노동 환경과 낮은 임금 속에서 열심히 일한 대다수 국민의 희생에 기반했다.','값싼 물건을 해외에 팔기 위해 정부는 노동자의 임금과 곡물 가격을 낮게 유지했다.','노동자들은 노동조합을 결성해 노동 조건을 개선하려 했지만, 정부와 기업의 억압으로 어려움을 겪었다.','전태일은 "근로 기준법을 지켜라.", "우리는 기계가 아니다."라고 외치며 1970년 분신했다.'],
+ src:['s26'],q:'생각 UP 앞으로 한국의 성장과 발전을 계획할 때 어떤 부분을 가장 우선할 것인지 이야기해 보자.',pg:187,map:{v:'kr',m:[['서울','s','서울 평화 시장']],cap:'교과서 본문에 장소는 나오지 않는다. 평화 시장은 보충 정보이다.'}},
+{id:'e79',y:'1972',yr:1972,p:3,t:50,th:'D',ti:'유신 헌법과 긴급 조치',k:'대통령의 영구 집권을 가능하게 하고 삼권 분립을 무너뜨렸으며, 긴급 조치로 비판마저 금지했다.',
+ s:['1972년 유신 헌법을 통해 군사 정권에 우호적인 조직에서 간선제 방식으로 대통령을 선출하게 해 사실상 영구 집권이 가능해졌다.','국회 해산권 등을 대통령에게 부여해 삼권 분립을 무너뜨렸다.','긴급 조치를 발표해 헌법과 대통령에 대한 비판마저 금지했다(1974년 제1호 ~ 총 9차례).','정부 비판 노래와 책을 금지하고, 미니스커트와 장발을 단속하는 등 일상적인 자유마저 침해했다.'],src:['s27'],pg:187,map:{v:'kr',m:[['서울','c']]}},
+{id:'e80',y:'1979',yr:1979.6,p:3,t:50,th:'D',ti:'YH 무역 사건과 부마 민주 항쟁',k:'유신 반대 운동이 부산·마산에서 크게 일어났고, 10·26 사태로 유신 체제는 막을 내렸다.',
+ s:['정부의 탄압에도 민주화 운동은 이어졌고, 세계 경제 불황으로 경제가 어려워지자 국민의 불만이 더 커졌다.','YH 무역 사건(1979): 여성 노동자들이 회사의 일방적인 폐업에 항의하며 농성했다. 경찰의 강제 진압으로 끝났지만 대규모 유신 반대 시위의 계기가 됐다.','부산과 마산 일대에서 대규모 유신 반대 운동이 일어났다(부마 민주 항쟁).','박정희 대통령이 측근에게 피살되면서(10·26 사태, 1979) 유신 체제는 사실상 막을 내렸다.'],pg:187,map:{v:'kr',m:[['부산','b','부산(부마 민주 항쟁)'],['마산','b','마산'],['서울','c']]}},
+{id:'e81',y:'1980년대',yr:1983,p:3,t:50,th:'E',ti:'경제 개발의 그늘, 공해병',k:'무분별한 개발로 환경이 오염되고 사람들이 공해병으로 고통받았다.',
+ s:['무분별한 개발로 환경이 오염돼 많은 동식물이 터전을 잃었고, 인간도 각종 공해병으로 고통받았다.','공장 노동자들은 각종 중금속에 중독됐다. 울산 온산에서는 1980년대 \'온산병\'이 발생하기도 했다.','환경 보호 법안은 1960년대부터 만들어졌지만 제대로 시행되지 못했다.'],src:['s36','s25'],pg:186,map:{v:'kr',m:[['울산','e','울산 공업탑'],['온산','b','온산(온산병)']]}},
+{id:'e82',y:'1979',yr:1979.9,p:3,t:51,th:'D',ti:'12·12 사태와 신군부',k:'전두환 중심의 신군부가 군사 반란으로 권력을 장악하고, 민주화 요구를 계엄령으로 탄압했다.',
+ s:['박정희 정부의 19년 독재가 끝나자 민주화에 대한 기대가 높아졌다.','전두환을 중심으로 한 신군부 세력이 군사 반란을 일으켜 권력을 장악했다(12·12 사태, 1979).','신군부 퇴진을 요구하는 대규모 시위가 일어나자(서울역 앞 10만여 명, 1980), 신군부는 계엄령을 선포해 탄압했다.'],src:['s34'],pg:188,map:{v:'kr',m:[['서울','b','서울역 앞 시위(1980)']]}},
+{id:'e83',y:'1980',yr:1980.4,p:3,t:51,th:'D',ti:'5·18 민주화 운동',k:'계엄령 확대에 맞선 광주 시민들이 시민군을 조직해 저항했으나, 계엄군의 진압으로 많은 희생자가 나왔다.',
+ s:['신군부가 계엄령을 전국으로 확대하자, 광주 시민들은 계엄령 확대에 반대하며 시위를 벌였다.','신군부는 광주에 계엄군을 투입했고, 계엄군의 총격으로 사상자가 발생했다. 분노한 시민들은 무기를 확보해 시민군을 조직해 저항했다.','계엄군이 광주를 철저히 차단한 가운데, 고립된 시민들은 치안을 유지하며 평화적 해결 방안을 모색했다.','그러나 계엄군은 많은 희생자를 내며 시민군을 진압했다. 관련 기록물은 2011년 유네스코 세계 기록 유산에 등재됐다.'],
+ src:['s28','s34'],q:'생각 UP 오늘날 우리는 5·18 민주화 운동을 어떻게 기억해야 하는지 이야기해 보자.',pg:188,map:{v:'kr',m:[['광주','b','광주(5·18 민주화 운동)'],['서울','c']]}},
+{id:'e84',y:'1980',yr:1980.7,p:3,t:51,th:'D',ti:'전두환 정부의 성립',k:'\'정의 사회\'를 내세웠지만 삼청 교육대와 언론 통폐합으로 인권을 침해하고, 간선제를 유지했다.',
+ s:['신군부는 \'정의 사회\'와 \'복지 사회\' 건설을 내세웠지만, 국가 기강을 바로잡는다는 구실로 삼청 교육대 등을 운영해 인권을 침해했다.','정권에 비판적인 사람을 탄압하고 언론을 통폐합하는 등 공포 분위기를 조성했다.','대통령으로 선출된 전두환은 간선제를 유지한 채 대통령 임기를 7년으로 늘리는 헌법 개정을 단행해 국민의 직접 선거로 정권을 바꿀 기회를 박탈했다.'],src:['s35'],pg:189,map:{v:'kr',m:[['서울','c']]}},
+{id:'e85',y:'1980년대',yr:1985,p:3,t:51,th:'E',ti:'유화 정책과 3저 호황, 정경 유착',k:'프로 스포츠·교복 자율화 등 유화 정책과 3저 호황 뒤에서 언론 통제와 정경 유착이 이어졌다.',
+ s:['민주화 요구를 누르는 대신 프로 스포츠 도입, 교복 자율화, 야간 통행금지 폐지, 해외여행 자유화 등 유화 정책을 폈다.','1980년대 중반부터 3저 호황(저달러·저유가·저금리)으로 경제가 호황을 맞아 생활 수준이 나아졌다.','그러나 언론을 통제하고 민주화 운동을 간첩 사건과 엮어 조작하기도 했다. 1986년 건국대 시위에서는 천 명 이상이 구속됐다.','기업 구조 조정 과정에서 정치 자금을 낸 기업에 특혜를 주며 정경 유착이 심해졌다. 전두환은 1997년 뇌물 등의 죄목으로 2,205억 원의 추징금을 선고받았지만 일부만 납부했다.'],pg:189,map:{v:'kr',m:[['서울','c']]}},
+{id:'e86',y:'1987',yr:1987.4,p:3,t:52,th:'D',ti:'6월 민주 항쟁',k:'박종철 고문 사망에 분노한 시민들의 전국적 시위로 대통령 직선제 개헌을 이뤄 냈다.',
+ s:['대통령을 새로 뽑을 시기가 다가오자 직선제 개헌 요구가 커졌지만, 전두환 정부는 헌법을 바꾸지 않겠다고 선언했다.','비슷한 시기 대학생 박종철이 경찰의 고문으로 사망한 사건이 알려졌다.','분노한 시민들은 진상 규명과 직선제 개헌을 요구하는 대규모 시위를 벌였다(최루탄에 맞아 사망한 이한열의 장례식에 모인 시민들).','정부는 시민의 요구를 받아들일 수밖에 없었고, 대통령 직선제 시행과 국민 기본권 강화를 골자로 하는 헌법 개정이 이뤄졌다.'],pg:190,map:{v:'kr',m:[['서울','b','서울 시청 앞(1987)']]}},
+{id:'e87',y:'1987',yr:1987.7,p:3,t:52,th:'E',ti:'노동자 대투쟁과 시민 사회의 성장',k:'6월 민주 항쟁 이후 노동 운동과 환경·여성·장애 등 다양한 시민 운동이 활발해졌다.',
+ s:['6월 민주 항쟁은 억눌려 있던 시민 사회에 용기와 자신감을 불어넣었다.','노동자들은 열악한 노동 환경과 낮은 임금을 개선하기 위한 노동 운동을 전개했다(노동자 대투쟁, 1987).','국가와 시민을 연결하는 다양한 시민 사회가 형성되고 환경·여성·장애 등 여러 분야에서 시민 운동이 활발해졌다.'],pg:190,map:{v:'kr',m:[['울산','e'],['서울','c']]}},
+{id:'e88',y:'1991',yr:1991,p:3,t:52,th:'D',ti:'지방 자치 제도 부활과 민주주의의 확산',k:'평화적 정권 교체 속에 지방 자치, 복지 제도 확대, 과거사 정리가 이뤄졌다.',
+ s:['6월 민주 항쟁 이후 평화적인 정권 교체가 거듭되고 다양한 주체들의 노력으로 자유민주적 기본 질서가 자리 잡았다.','1991년 풀뿌리 민주주의의 토대가 된 지방 자치 제도가 부활했다.','1980년대 후반 이후 건강 보험과 국민연금의 적용 대상과 범위가 넓어지며 복지 제도가 확대됐다.','과거사 정리로 국가 권력에 의한 인권 침해 사례를 밝혀냈다.'],pg:191,map:{v:'kr',m:[['서울','c']]}},
+{id:'e89',y:'1997',yr:1997,p:3,t:52,th:'E',ti:'외환 위기',k:'외환 위기로 IMF 지원을 받았고, 실직과 비정규직이 늘어 불평등이 커졌다.',
+ s:['1997년 한국은 보유한 외환이 급격히 줄어드는 외환 위기를 겪었다.','국제 통화 기금(IMF)으로부터 지원받은 자금은 2001년에 모두 갚았지만, 많은 기업이 외국 자본에 넘어갔다.','구조 조정으로 실직하거나 비정규직이 된 사람도 늘어났고, 사회적 불평등이 커지고 생존을 위한 경쟁이 심해졌다.'],pg:190,map:{v:'kr',m:[['서울','c']]}},
+{id:'e90',y:'2016',yr:2016,p:3,t:52,th:'D',ti:'촛불 집회와 디지털 민주주의',k:'시민의 참여로 대통령 탄핵을 끌어냈다. 디지털 공론장은 참여를 넓혔지만 가짜 뉴스와 혐오 표현 문제도 낳았다.',
+ s:['촛불 집회(2016): 시민의 참여로 대통령 탄핵을 끌어냈다. 시민들은 여러 사회 문제를 토론하며 거대한 공론장을 만들었다.','정보 통신 기술 발달과 스마트폰 보급으로 디지털 공론장에서 시민들이 정치적 의사를 적극 표현하고 자발적으로 시위에 참여했다.','최근에는 가짜 뉴스와 혐오 표현으로 민주주의 원칙이 훼손되는 문제가 일어나고 있다.','지방 자치 단체와 시민 단체는 시민 참여 모바일 앱으로 다양한 의견을 주고받는다.'],pg:191,map:{v:'kr',m:[['서울','b','광화문 광장(서울)']]}},
+{id:'e91',y:'2020',yr:2020,p:3,t:52,th:'E',ti:'코로나19 위기와 남은 과제들',k:'방역과 시민의 노력으로 위기를 극복해 나갔지만, 삶의 질·경제 침체·불평등이라는 과제가 남았다.',
+ s:['2020년 코로나19가 전 세계적으로 유행해 학교와 직장이 문을 닫고 일상이 멈췄다.','고립된 개인이 늘어나자 사회적 돌봄에 대한 요구와 생태환경에 대한 문제의식이 커졌다.','한국은 철저한 방역 정책과 의료진의 헌신, 국민의 적극적인 노력으로 위기를 잘 극복해 나갔다.','그러나 나빠진 삶의 질과 경제 침체, 심해진 불평등 등 해결해야 할 과제가 아직 많다.'],
+ q:'생각 UP 더 나은 민주 사회를 만들기 위해 해결해야 할 과제로는 무엇이 있는지 생각해 보자.',pg:191,map:{v:'kr',m:[['서울','c']]}},
+/* ===== 4. 지속가능한 사회를 위한 과제 ===== */
+{id:'e92',y:'1960~1961',yr:1960.8,p:4,t:53,th:'F',ti:'4·19 혁명 이후의 통일 운동',k:'민간에서 평화 통일 운동이 일어났지만, 5·16 이후 반공 정책으로 남북 긴장이 계속됐다.',
+ s:['4·19 혁명 직후 주로 민간에서 평화 통일 운동이 전개됐다.','대학생과 시민 단체를 중심으로 남북 학생 회담이 추진됐고, 통일 방식에 대한 논의도 활발했다.','그러나 5·16 군사 정변 이후 박정희 정부가 반공을 내세우면서 남북 간의 긴장이 계속됐다.'],src:['s29'],pg:192,map:{v:'kr',ln:['dmz'],m:[['서울','c'],['평양','c']]}},
+{id:'e93',y:'1971',yr:1971,p:4,t:53,th:'F',ti:'남북 적십자 회담',k:'이산가족 찾기를 논의한 남북 간 첫 공식 회담이었다.',
+ s:['이산가족 찾기를 논의하기 위해 남북 간 적십자 회담이 열렸다(1971).','이는 남북 간 첫 공식 회담이며, 이를 시작으로 남북은 협상을 이어가 7·4 남북 공동 성명을 발표했다.'],pg:192,map:{v:'kr',ln:['dmz'],m:[['판문점','c'],['서울','e'],['평양','e']]}},
+{id:'e94',y:'1972',yr:1972.5,p:4,t:53,th:'F',ti:'7·4 남북 공동 성명',k:'분단 이후 최초의 통일 관련 합의. 자주·평화·민족 대단결을 통일 3대 원칙으로 삼았다.',
+ s:['1970년대 초반 냉전이 완화되자 남북은 분단 이후 최초로 통일과 관련된 합의를 끌어낸 7·4 남북 공동 성명을 발표했다(1972).','이 성명서를 통해 남북은 자주·평화·민족 대단결을 통일 3대 원칙으로 삼았다.','그러나 같은 해에 한국에서는 유신 헌법, 북한에서는 사회주의 헌법이 공포되면서 남북 대화는 독재 체제 강화에 활용됐다.'],pg:192,map:{v:'kr',ln:['dmz'],m:[['서울','c'],['평양','c']]}},
+{id:'e95',y:'1985',yr:1985,p:4,t:53,th:'F',ti:'이산가족 첫 상봉',k:'분단으로 연락이 끊긴 이산가족의 상봉이 처음 이뤄졌다.',
+ s:['분단으로 연락이 끊긴 이산가족이 많이 생겼다.','이산가족 상봉은 1985년에 처음 이뤄져 오늘날까지 20차례 이상 진행됐다.'],pg:192,map:{v:'kr',ln:['dmz'],m:[['서울','c'],['평양','c']]}},
+{id:'e96',y:'1991',yr:1991.5,p:4,t:53,th:'F',ti:'남북한 유엔 동시 가입과 남북 기본 합의서',k:'남북은 서로를 국가가 아닌 통일을 위해 노력하는 특수 관계로 인정했다.',
+ s:['1980년대 말부터 냉전 체제가 해체되면서 남북 관계는 크게 진전됐다.','노태우 정부는 북방 외교로 사회주의 국가와의 관계를 개선했고, 국제 사회에서 고립 위기에 처한 북한도 대화에 응했다.','그 결과 남북한은 국제 연합에 동시 가입했고, 서로를 국가가 아닌 통일을 위해 노력하는 특수 관계로 인정한 남북 기본 합의서를 체결했다(1991).','한반도 비핵화 공동 선언에도 합의했지만, 북한이 핵 확산 금지 조약(NPT)에서 탈퇴해 남북 관계는 다시 위기를 맞기도 했다.'],pg:192,map:{v:'kr',ln:['dmz'],m:[['서울','c'],['평양','c']]}},
+{id:'e97',y:'2000',yr:2000,p:4,t:53,th:'F',ti:'6·15 남북 공동 선언',k:'첫 남북 정상 회담으로 화해 분위기가 만들어지고 금강산 관광·개성 공단 등 교류가 확대됐다.',
+ s:['2000년대에는 남북 정상 회담이 두 차례 성사되며 화해 분위기가 만들어졌다.','남북은 6·15 남북 공동 선언(2000)에 합의하며 금강산 관광, 개성 공단 조성, 남북 철도 연결 사업 등의 교류를 확대했다.'],
+ src:['s30'],pg:193,map:{v:'kr',ln:['dmz'],m:[['평양','c','평양(정상 회담)'],['금강산','e','금강산 관광'],['개성','e','개성 공단'],['서울','c']]}},
+{id:'e98',y:'2007',yr:2007,p:4,t:53,th:'F',ti:'10·4 남북 공동 선언',k:'두 번째 정상 회담으로 교류가 이어졌지만, 한반도 비핵화 노력은 좌절됐다.',
+ s:['남북은 10·4 남북 공동 선언(2007)에 합의했다.','57년 만에 북에서 출발해 남으로 운행된 동해선 열차(2007)가 달렸다.','그러나 6자 회담에서의 합의 내용이 잘 지켜지지 않아 한반도 비핵화 노력은 좌절됐다.'],src:['s30'],pg:193,map:{v:'kr',ln:['dmz'],m:[['평양','c','평양(정상 회담)'],['금강산','e'],['제진(동해선)','e','동해선 열차'],['서울','c']],r:[{p:[['금강산'],['제진(동해선)']],c:BL,l:'동해선 열차(2007)'}]}},
+{id:'e99',y:'2010',yr:2010,p:4,t:53,th:'F',ti:'천안함 피격과 연평도 포격',k:'군사적 충돌이 거듭되며 남북 관계는 다시 얼어붙었다.',
+ s:['천안함 피격과 연평도 포격 등 군사적 충돌이 거듭되며 남북 관계는 다시 얼어붙었다.'],pg:193,map:{v:'kr',ln:['dmz'],m:[['백령도 해역','b','천안함 피격'],['연평도','b','연평도 포격'],['서울','c']],cap:'교과서 본문에는 연도가 나오지 않는다. 연도(2010)와 위치는 보충 정보이다.'}},
+{id:'e100',y:'2018',yr:2018,p:4,t:53,th:'F',ti:'평창 동계 올림픽과 4·27 판문점 선언',k:'평창 올림픽을 계기로 대화가 재개되어 세 번째 정상 회담에서 판문점 선언을 발표했다.',
+ s:['2010년대에도 북한의 핵실험과 장거리 미사일 발사 시험에 국제 사회가 반발하면서 한반도에는 전운까지 감돌았다.','평화를 위한 외교적 노력 속에 북한이 평창 동계 올림픽 대표단 파견으로 호응해 남북 대화가 재개됐다(남북 선수단 공동 입장).','곧 세 번째 정상 회담에서 4·27 판문점 선언(2018)을 발표했다.','이후 미국과 북한의 역사상 첫 정상 회담도 이뤄졌지만, 2차 북미 정상 회담은 서로 간 견해 차이를 극복하지 못한 채 결렬됐다.'],
+ q:'생각 UP 내가 만약 통일 정책 담당자라면 평화 통일을 위해 최우선으로 추진하고 싶은 일이 무엇인지 말해 보자.',pg:193,map:{v:'kr',ln:['dmz'],m:[['판문점','c','판문점(4·27 선언)'],['평창','e','평창 동계 올림픽'],['서울','e'],['평양','e']]}},
+{id:'e101',y:'2023',yr:2023,p:4,t:53,th:'F',ti:'계속되는 과제: 평화와 인권',k:'한반도의 평화와 통일을 위한 노력과 북한 인권 개선 노력은 계속되어야 한다.',
+ s:['북한은 미사일 발사 실험을 이어 가고 있다(사진: 미사일 발사 실험 중인 북한, 2023).','앞으로도 한반도의 평화와 통일을 위한 노력은 계속되어야 한다.','또한 북한의 열악한 인권 상황을 개선하기 위한 노력도 필요하다.'],src:['s30'],pg:193,map:{v:'kr',ln:['dmz'],m:[['판문점','c'],['평양','e'],['서울','e']]}}
+];
+
+/* 인물: [이름, 설명, [[한 일, 사건id], ...]] */
+const PEOPLE=[
+ ['흥선 대원군','고종의 아버지. 고종이 어린 나이에 즉위하자 권력을 장악했다.',[['세도 가문을 견제하려 비변사를 폐지하고 의정부 기능을 되살렸다.','e03'],['호포제·사창제로 삼정의 문란을 바로잡으려 했다.','e03'],['전국 600여 개 서원 중 47곳만 남기고 정리했다.','e03'],['경복궁을 중건하고 원납전·당백전으로 비용을 마련했다.','e04'],['러시아 견제를 위해 프랑스와 교섭하려다 실패하자 천주교를 탄압했다.','e05'],['신미양요 이후 전국에 척화비를 세웠다.','e09']]],
+ ['고종','조선의 왕이자 대한 제국의 황제.',[['어린 나이에 왕위에 올랐다(1863).','e03'],['러시아 공사관으로 피신했다(아관 파천).','e19'],['황제 칭호를 쓰며 대한 제국을 선포하고 광무개혁을 추진했다.','e21'],['「대한국 국제」로 황제에게 모든 권한을 집중시켰다.','e23'],['헤이그에 특사를 파견했으나 일본에 의해 강제 폐위됐다.','e29']]],
+ ['양헌수','조선의 장수.',[['병인양요 때 정족산성에서 승리해 프랑스군을 철수시켰다.','e07']]],
+ ['어재연','조선의 장수.',[['신미양요 때 광성보에서 미군에 맞서 싸웠으나 패배했다. 그의 \'수\'자기는 2007년에 돌아왔다.','e08']]],
+ ['이항로','개항에 반대한 유학자.',[['1866년 상소에서 서양 세력의 침략 의도를 경계했다.','e09']]],
+ ['박규수','청에 다녀온 관리.',[['1872년 보고서에서 청도 서양 무기를 만든다고 전하며 개항 논의의 근거를 제시했다.','e09']]],
+ ['김옥균','개화파 관리.',[['청의 간섭을 비판하며 갑신정변을 주도했다(1884).','e14']]],
+ ['박영효','개화파 관리.',[['갑신정변을 일으킨 인물 중 한 명이다.','e14']]],
+ ['서광범','개화파 관리.',[['갑신정변을 일으킨 인물 중 한 명이다.','e14']]],
+ ['서재필','개화파 인물.',[['갑신정변을 일으킨 인물 중 한 명이다.','e14']]],
+ ['전봉준','동학 농민 운동 지도자.',[['동학 교도들과 함께 외세를 몰아내고 백성의 생활을 개선하자며 봉기했다(1894).','e16']]],
+ ['이준','헤이그 특사.',[['고종의 특사로 헤이그 만국 평화 회의에 파견됐다(1907).','e29']]],
+ ['이상설','헤이그 특사.',[['고종의 특사로 헤이그 만국 평화 회의에 파견됐다(1907).','e29']]],
+ ['이위종','헤이그 특사.',[['고종의 특사로 헤이그 만국 평화 회의에 파견됐다(1907).','e29']]],
+ ['안중근','독립운동가.',[['만주 하얼빈에서 이토 히로부미를 저격했다.','e31']]],
+ ['이토 히로부미','일본의 정치가.',[['한국 침략에 앞장섰으며, 하얼빈에서 안중근에게 저격당했다.','e31']]],
+ ['이사부','신라의 장군.',[['512년 우산국(독도)을 정벌했다(『삼국사기』).','e25']]],
+ ['안용복','조선 후기 사람.',[['1693·1696년 일본에 건너가 울릉도와 독도가 일본 영토가 아니라는 답변을 받아냈다.','e25']]],
+ ['이회영','독립운동가.',[['형제들과 막대한 재산을 정리해 만주에 한국인 정착촌을 만들고 신흥 강습소를 세웠다.','e35']]],
+ ['레닌','러시아 혁명 지도자.',[['식민지 민족 운동에 대한 지원을 약속했다.','e36']]],
+ ['윌슨','미국 대통령.',[['제1차 세계 대전이 끝날 무렵 민족 자결주의를 내세웠다.','e36']]],
+ ['김구','대한민국 임시 정부 요인.',[['대한민국 임시 정부 요인으로 활동했다.','e37'],['한인 애국단을 조직했다(윤봉길 의거).','e49'],['광복 후 정당을 조직했다.','e58'],['신탁 통치에 반대했다.','e59'],['분단을 우려해 김일성과 남북 협상을 벌였다.','e61'],['남한만의 단독 선거에 반대하며 5·10 총선거에 불참했다.','e63']]],
+ ['이승만','대한민국 초대 대통령.',[['대한민국 임시 정부 요인으로 활동했다.','e37'],['광복 후 정당을 조직했다.','e58'],['신탁 통치에 반대했다.','e59'],['남한 단독 정부 수립을 주장했다(정읍 발언).','e60'],['제헌 국회에서 대통령으로 선출됐다(1948).','e63'],['한강 인도교를 폭파하게 했다(정부).','e64'],['정전에 반대했다(정부).','e67'],['전쟁 중 국회 의원들을 위협해 직선제 개헌을 했다(1952).','e68'],['초대 대통령 중임 제한을 없애는 개헌을 했다(1954).','e69'],['1952년 평화선을 선포했다(정부).','e25'],['3·15 부정 선거 이후 4·19 혁명으로 물러나 하와이로 망명했다.','e73']]],
+ ['홍범도','독립군 지휘관.',[['봉오동에서 일본군을 물리쳤다(1920).','e38']]],
+ ['김좌진','독립군 지휘관.',[['청산리에서 일본군을 물리쳤다(1920).','e38']]],
+ ['김원봉','의열단·조선 의용대를 이끈 독립운동가.',[['암살과 파괴를 내걸고 의열단을 만들었다(1919).','e42'],['의거 활동의 한계를 깨닫고 군사 조직 조선 의용대를 만들었다.','e52']]],
+ ['김익상','의열단원.',[['조선 총독부에 폭탄을 던지고(1921), 상하이에서 일본군 대장 암살을 시도했다(1922).','e42']]],
+ ['김상옥','의열단원.',[['종로 경찰서에 폭탄을 던지고 경찰과 총격전을 벌였다(1923).','e42']]],
+ ['김지섭','의열단원.',[['도쿄 대지진 때의 한국인 학살을 응징하려 일본 천황의 궁에 폭탄을 던졌다(1924).','e42']]],
+ ['강주룡','노동 운동가.',[['평양 을밀대 위에서 회사의 일방적인 임금 인하에 맞서 투쟁했다(1931).','e47']]],
+ ['순종','대한 제국의 마지막 황제.',[['1926년 사망했고, 장례식 날 6·10 만세 운동이 일어났다.','e44']]],
+ ['윤봉길','한인 애국단원.',[['상하이에서 폭탄을 던져 일본군 지휘관 여러 명을 살상했다(1932).','e49']]],
+ ['여운형','독립운동가·정치가.',[['광복에 대비해 조선 건국 동맹을 결성했다(1944).','e56'],['광복 후 정당을 조직했다.','e58'],['김규식과 좌우 합작 운동을 펼쳤으나 암살됐다.','e60']]],
+ ['박헌영','사회주의 정치가.',[['광복 후 사회주의 세력으로 지지 기반을 넓혔다.','e58']]],
+ ['김일성','북한 정권의 지도자.',[['광복 후 사회주의 세력으로 지지 기반을 넓혔다.','e58'],['위원장으로서 북한의 정부 조직을 준비했다.','e60'],['남북 협상에서 김구·김규식과 회담했다.','e61']]],
+ ['김규식','중도파 정치가.',[['여운형과 좌우 합작 운동을 펼쳤다(1946).','e60'],['김구와 함께 남북 협상에 나섰다(1948).','e61']]],
+ ['조봉암','진보당 정치가.',[['진보당 사건으로 사형당했으나, 2011년 재심에서 무죄 판결을 받았다.','e71']]],
+ ['이기붕','자유당 정치가.',[['자유당은 그를 부통령에 당선시키려 3·15 부정 선거를 저질렀다.','e72']]],
+ ['김주열','마산의 학생.',[['3·15 의거 진압 과정에서 사망했고, 4월 11일 시신이 발견되어 시민의 분노를 일으켰다.','e72']]],
+ ['진영숙','한성여중 2학년 학생.',[['어머니에게 편지를 남기고 4·19 시위에 나갔다가 경찰의 총에 사망했다.','e73']]],
+ ['장면','4·19 혁명 이후 내각의 총리.',[['4·19 혁명 이후 장면 내각이 들어섰다.','e73'],['경제 개발 5개년 계획을 수립하는 등 개혁에 나섰다.','e74']]],
+ ['박정희','5·16 군사 정변을 일으킨 대통령.',[['5·16 군사 정변으로 권력을 장악하고 대통령에 당선됐다.','e74'],['국가 주도로 경공업·중화학 공업을 발전시켰다.','e75'],['한·일 협정을 체결하고 베트남에 파병했다.','e76'],['3선 개헌을 했다(1969).','e77'],['유신 헌법과 긴급 조치로 영구 집권을 꾀했다.','e79'],['측근에게 피살됐다(10·26 사태).','e80']]],
+ ['전태일','노동자.',[['"근로 기준법을 지켜라", "우리는 기계가 아니다"라고 외치며 분신했다(1970).','e78']]],
+ ['전두환','신군부 지도자, 대통령.',[['12·12 사태로 신군부 세력을 이끌고 권력을 장악했다.','e82'],['신군부는 계엄군을 투입해 5·18 민주화 운동을 진압했다.','e83'],['삼청 교육대·언론 통폐합, 간선제 7년 임기 개헌을 단행했다.','e84'],['유화 정책을 펴고, 1997년 2,205억 원의 추징금을 선고받았다.','e85'],['헌법을 바꾸지 않겠다고 선언해 6월 민주 항쟁을 불렀다.','e86']]],
+ ['위르겐 힌츠페터','독일 기자.',[['위험을 무릅쓰고 5·18 민주화 운동을 취재해 광주의 실상을 세계에 알렸다.','e83']]],
+ ['주소연','광주여고 학생.',[['5·18 민주화 운동을 일기로 기록했다. 관련 기록물은 유네스코 세계 기록 유산이 됐다.','e83']]],
+ ['박종철','대학생.',[['경찰의 고문으로 사망했고, 이 사건이 알려지며 6월 민주 항쟁이 커졌다.','e86']]],
+ ['이한열','대학생.',[['최루탄에 맞아 사망했으며, 그의 장례식에 많은 시민이 모였다.','e86']]],
+ ['노태우','대통령.',[['북방 외교로 사회주의 국가와의 관계를 개선하고, 남북 기본 합의서를 체결했다.','e96']]]];
+/* 2027학년도 수능 한국사 7~20번 분석 (영역 = 이 웹앱의 중단원) */
+const EXAM={pts:{1:2,2:2,3:3,4:2,5:3,6:2,7:3,8:3,9:3,10:2,11:3,12:2,13:2,14:3,15:2,16:2,17:3,18:3,19:2,20:3},
+ pre:[[1,'선사 시대'],[2,'고대 국가'],[3,'고려의 대외 관계'],[4,'조선의 인물'],[5,'고려 후기'],[6,'조선 후기 대동법']],
+ q:[
+ {n:7,p:1,t:41,y:'1866',so:'병인양요',cl:'프랑스군의 강화성 공격, 양헌수의 정족산성 승리',ask:'사건의 배경',ans:'① 병인박해가 일어났다',ev:'e07'},
+ {n:8,p:1,t:42,y:'1882',so:'임오군란',cl:'구식 군인 급료 미지급, 왕비의 충주 피신',ask:'난의 영향',ans:'⑤ 조청 상민 수륙 무역 장정 체결',ev:'e12'},
+ {n:9,p:1,t:42,y:'1894',so:'동학 농민 운동',cl:'『갑오군공록』, 전봉준, 우금치 전투',ask:'운동에 대한 설명',ans:'① 집강소를 통해 개혁 추진',ev:'e16'},
+ {n:10,p:1,t:43,y:'1907~1908',so:'정미의병 · 13도 창의군',cl:'군대 해산에 반발한 민긍호, 이인영 총대장의 의병 연합 부대',ask:'부대에 대한 설명',ans:'② 서울 진공 작전 전개',ev:'e29'},
+ {n:13,p:1,t:43,y:'1897',so:'대한 제국 수립(고종 황제 즉위)',cl:'황제 즉위 사실을 알리는 주한 미국 공사의 문서',ask:'그 시기의 모습',ans:'③ 독립신문을 읽고 있는 지식인',ev:'e21'},
+ {n:11,p:2,t:45,y:'1919~',so:'의열단',cl:'김원봉이 만주에서 조직, 단원 김지섭·김상옥',ask:'단체에 대한 설명',ans:'③ 조선 혁명 선언을 활동 지침으로 삼음',ev:'e42'},
+ {n:12,p:2,t:44,y:'1919',so:'3·1 운동',cl:'탑골 공원의 독립 선언서 낭독과 만세 시위(학생의 신문 조서)',ask:'민족 운동에 대한 설명',ans:'⑤ 대한민국 임시 정부 수립에 영향',ev:'e36'},
+ {n:14,p:2,t:44,y:'1915',so:'대한 광복회',cl:'총사령 박상진, 독립운동 자금 모금과 만주 근거지 계획',ask:'단체에 대한 탐구 활동',ans:'④ 공화정을 지향한 국내 비밀 결사 조사',ev:'e35'},
+ {n:15,p:2,t:45,y:'1923',so:'암태도 소작 쟁의',cl:'암태도 소작인 600여 명의 법원 앞 시위',ask:'그 시기의 경제 상황',ans:'④ 산미 증식 계획 추진',ev:'e40'},
+ {n:16,p:2,t:46,y:'1930~40년대',so:'전시 강제 동원',cl:'징용장 없이 끌려감, 창씨개명, 탄광 노동, 신사 참배',ask:'당시에 있었던 사실',ans:'④ 쌀과 금속류의 공출',ev:'e51'},
+ {n:17,p:3,t:52,y:'1987',so:'6월 민주 항쟁',cl:'박종철 고문치사 은폐 폭로, 4·13 호헌 조치 철폐 요구 시위',ask:'시위의 영향',ans:'③ 대통령 직선제로 헌법 개정',ev:'e86'},
+ {n:18,p:3,t:50,y:'1966',so:'박정희 정부(브라운 각서)',cl:'베트남전 추가 파병의 대가로 미국이 군사·경제 지원 약속',ask:'그 정부 시기의 사실',ans:'⑤ 제1차 경제 개발 5개년 계획 시행',ev:'e76'},
+ {n:19,p:3,t:47,y:'1948',so:'김구의 남한 단독 정부 반대 성명',cl:'미소 분할 점령, 남북이 각각 정부를 세우려는 상황 비판',ask:'성명이 발표된 시기(연표)',ans:'③ (다) 8·15 광복 ~ 제헌 국회 출범',ev:'e61'},
+ {n:20,p:4,t:53,y:'1998~2003',so:'김대중 정부',cl:'외환 위기 극복, 국민 기초 생활 보장법, 첫 남북 정상 회담',ask:'현 정부 시기의 사실',ans:'③ 6·15 남북 공동 선언 채택',ev:'e97'}]};
+const WHY=[
+ {ti:'지금 우리 사회의 뿌리를 찾는다',tx:'우리가 사는 \'민주 공화국\'은 어디서 왔을까요? 1919년 임시 정부는 "대한민국은 민주 공화제로 함"이라고 선언했고, 1948년 제헌 헌법은 3·1 운동의 독립 정신을 이어받았다고 밝혔습니다. 근·현대사는 오늘 우리 헌법과 제도가 만들어진 과정입니다.',ev:['e37','e63']},
+ {ti:'위기 앞의 선택을 비교해 본다',tx:'서양 열강이 다가올 때 이항로는 개항을 반대했고, 박규수는 개항을 생각했습니다. 개화파의 정변, 농민의 봉기, 의병과 애국 계몽 운동까지, 같은 위기에도 사람들의 선택은 달랐습니다. 그 까닭과 결과를 따져 보면 지금의 문제를 판단하는 눈이 길러집니다.',ev:['e09','e14','e16']},
+ {ti:'주권자인 시민으로 자란다',tx:'4·19 혁명, 5·18 민주화 운동, 6월 민주 항쟁에서 학생과 시민은 독재에 맞서 민주주의를 지켜 냈습니다. 중학생 진영숙의 편지처럼, 평범한 사람들이 역사를 바꾼 장면을 배우며 민주 시민의 자세를 생각해 봅니다.',ev:['e73','e83','e86']},
+ {ti:'아직 끝나지 않은 과제를 함께 고민한다',tx:'분단과 평화 통일, 독도, 사회적 불평등과 환경 문제는 근·현대사에서 이어진 오늘의 과제입니다. 교과서 마지막 중단원의 목표처럼 지속가능한 사회를 위한 과제를 탐구하고 해결에 참여하는 힘을 기릅니다.',ev:['e100','e25','e91']},
+ {ti:'사료로 사실을 확인하는 힘을 기른다',tx:'5·18 민주화 운동은 한때 \'폭동\'으로 왜곡 보도됐고, 일본은 지금도 독도에 대해 사실과 다른 주장을 합니다. 사료를 읽고 사실과 주장을 구분하는 연습은 가짜 뉴스가 넘치는 지금 꼭 필요한 능력입니다.',ev:['e83','e28']}];
+
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PC=n=>PARTS[n-1].c;
+const TH=Object.fromEntries(THEMES.map((t,i)=>[t.k,{...t,col:['#d0634a','#8a5a44','#3d7d5a','#2f62b3','#9a7a1f','#7a4aa0'][i]}]));
+const EV=Object.fromEntries(E.map(e=>[e.id,e]));
+// 인물 → 사건 연결
+const PBY={};PEOPLE.forEach(([n,d,deeds])=>deeds.forEach(([t,id])=>{(PBY[id]=PBY[id]||[]).push({n,d,t})}));
+const st={cur:'e01',part:-1,view:'cards',tab:'ov',hl:null};
+try{const s=JSON.parse(localStorage.getItem('kh-state')||'{}');if(s.cur&&EV[s.cur])st.cur=s.cur;if(s.part>=-1&&s.part<=4)st.part=s.part;if(s.view)st.view=s.view}catch(e){}
+const save=()=>{try{localStorage.setItem('kh-state',JSON.stringify({cur:st.cur,part:st.part,view:st.view}))}catch(e){}};
+const list=()=>E.filter(e=>!(st.part>0)||e.p===st.part);
+
+/* 중단원 탭 */
+function renderParts(){
+ const all=`<button class="pt ${st.part===0?'on':''}" data-p="0" style="--c:var(--navy)"><i style="background:var(--navy)">전</i><span><b>전체 보기</b><small>1860~현재 · ${E.length}개 사건</small></span></button>`;
+ const why=`<button class="pt ${st.part===-1?'on':''}" data-p="-1" style="--c:var(--pink)"><i style="background:var(--pink);color:var(--navy)">?</i><span><b>왜 근·현대사를 배울까?</b><small>배우는 목적 · 수능 문항 분석</small></span></button>`;
+ $('#parts').innerHTML=why+all+PARTS.map(p=>`<button class="pt ${st.part===p.n?'on':''}" data-p="${p.n}" style="--c:${p.c}"><i style="background:${p.c}">${p.n}</i><span><b>${p.ti}</b><small>${p.span} · ${E.filter(e=>e.p===p.n).length}개 사건</small></span></button>`).join('');
+}
+$('#parts').addEventListener('click',ev=>{const b=ev.target.closest('.pt');if(!b)return;st.part=+b.dataset.p;if(st.part>0&&EV[st.cur].p!==st.part)st.cur=list()[0].id;render()});
+
+/* 사건 카드 */
+function renderDetail(){
+ const e=EV[st.cur],c=PC(e.p),T=TOPICS[e.t],L=list(),i=L.findIndex(x=>x.id===e.id);
+ const ppl=PBY[e.id]||[],src=(e.src||[]).map(k=>SRC[k]);
+ let body='';
+ if(st.tab==='ov'){
+  body=`<ul>${e.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <div class="meta"><span class="chip"><span class="dot" style="background:${TH[e.th].col}"></span>${TH[e.th].ti}</span><span class="chip">교과서 ${e.pg}쪽</span>${T.pre?`<span class="chip">${T.pre}</span>`:''}</div>
+  <div class="box"><h4>주제 ${e.t} 핵심 질문</h4>${esc(T.q)}</div>
+  ${e.q?`<div class="box think"><h4>생각해 보기</h4>${esc(e.q)}</div>`:''}`;
+ }else if(st.tab==='pp'){
+  body=ppl.length?ppl.map(p=>{const all=PEOPLE.find(x=>x[0]===p.n)[2];return `<div class="per"><h4>${esc(p.n)}</h4><p>${esc(p.d)}</p><div class="now">${esc(p.t)}</div>${all.length>1?`<button class="more" data-person="${esc(p.n)}">이 인물이 한 일 ${all.length}가지 모두 보기 →</button>`:''}</div>`}).join(''):`<p class="empty">교과서에서 이 사건과 함께 이름이 나오는 인물이 없습니다. 인물 사전에서 같은 시기의 인물을 찾아보세요.</p>`;
+ }else{
+  body=src.length?src.map(s=>`<div class="src"><h4>${esc(s.ti)}</h4><blockquote>${esc(s.tx)}</blockquote><div class="fr">— ${esc(s.fr)} · 교과서 ${s.pg}쪽</div>${s.nt?`<div class="nt">${esc(s.nt)}</div>`:''}</div>`).join(''):`<p class="empty">이 사건에 연결된 교과서 사료가 없습니다. 같은 주제의 다른 사건에서 사료를 찾아보세요.</p>`;
+ }
+ $('#detail').style.setProperty('--c',c);
+ $('#detail').innerHTML=`<div class="ev-h" style="--c:${c}"><div class="ev-top"><span>${e.p}. ${PARTS[e.p-1].ti}</span><div class="nav"><button id="pv" aria-label="이전 사건" ${i<=0?'disabled':''}>◀ 이전</button><button id="nx" aria-label="다음 사건" ${i>=L.length-1?'disabled':''}>다음 ▶</button></div></div>
+  <div class="ev-y">${esc(e.y)}</div><h2 class="ev-t">${esc(e.ti)}</h2><p class="ev-k">${esc(e.k)}</p></div>
+  <div class="tabs" role="tablist"><button data-t="ov" class="${st.tab==='ov'?'on':''}">사건 개요</button><button data-t="pp" class="${st.tab==='pp'?'on':''}">관련 인물 ${ppl.length}</button><button data-t="sr" class="${st.tab==='sr'?'on':''}">교과서 사료 ${src.length}</button></div>
+  <div class="ev-b">${body}</div>`;
+}
+$('#detail').addEventListener('click',ev=>{
+ const t=ev.target.closest('[data-t]');if(t){st.tab=t.dataset.t;renderDetail();return}
+ if(ev.target.closest('#pv'))step(-1);if(ev.target.closest('#nx'))step(1);
+ const m=ev.target.closest('[data-person]');if(m){st.view='people';st.hl=m.dataset.person;renderView();setVT();const el=document.getElementById('pp-'+PEOPLE.findIndex(p=>p[0]===m.dataset.person));el&&el.scrollIntoView({behavior:'smooth',block:'center'})}
+});
+function step(d){const L=list(),i=L.findIndex(x=>x.id===st.cur);const n=L[i+d];if(n)select(n.id)}
+function select(id,keepTab){st.cur=id;if(!keepTab)st.tab='ov';const e=EV[id];if(st.part===-1||(st.part>0&&e.p!==st.part))st.part=0;render(true)}
+
+/* 스윔레인 연표 */
+const X0=1858,X1=2026;
+const ERAS={1:[[1863,1873,'흥선 대원군 집권'],[1876,1897,'개항 이후 근대화 노력'],[1897,1910,'대한 제국']],
+ 2:[[1910,1919,'1910년대 무단 통치'],[1919,1931,'1920년대 민족 분열 통치'],[1931,1945,'침략 전쟁과 전시 수탈']],
+ 3:[[1945,1948,'광복·정부 수립'],[1948,1960,'이승만 정부'],[1961,1979,'박정희 정부'],[1980,1988,'전두환 정부'],[1988,2022,'민주화 이후']],
+ 4:[[1960,1988,'냉전 속 대화의 시작'],[1988,2024,'탈냉전 이후 교류와 갈등']]};
+const xYr=e=>Math.floor(e.yr)+.5*(e.yr%1);
+function renderLane(){
+ const s=$('#laneSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ if(st.part>0)return renderLanePart(s,W,H);
+ $('#laneSub').textContent='네 중단원을 한 줄씩 · 점을 누르면 사건으로 이동 · ← → 키로 이동';
+ const L=W<520?26:150,R=12,top=30,lh=(H-top-26)/4,x=y=>L+(y-X0)/(X1-X0)*(W-L-R);
+ let g='';
+ [[1876,1910,'개항기'],[1910,1945,'일제 강점기'],[1945,1948,''],[1948,X1,'대한민국 정부 수립 이후']].forEach(([a,b,t],k)=>{g+=`<rect x="${x(a)}" y="${top-4}" width="${x(b)-x(a)}" height="${H-top-22}" fill="${k%2?'var(--tag)':'transparent'}" opacity=".9"/>`;if(t&&x(b)-x(a)>70)g+=`<text x="${x(a)+5}" y="${top-10}" font-size="12" fill="var(--mut)">${t}</text>`});
+ for(let y=1860;y<=2020;y+=10){const big=y%20===0;g+=`<line x1="${x(y)}" x2="${x(y)}" y1="${top-4}" y2="${H-24}" stroke="var(--line)" stroke-width="${big?1:.5}"/>`;if(big||W>760)g+=`<text x="${x(y)}" y="${H-8}" font-size="${W<520?10:11.5}" text-anchor="middle" fill="var(--mut)">${y}</text>`}
+ PARTS.forEach((p,k)=>{const cy=top+lh*k+lh/2;
+  if(W<520)g+=`<circle cx="11" cy="${cy}" r="9" fill="${p.c}"/><text x="11" y="${cy+4.5}" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">${p.n}</text>`;
+  else g+=`<text x="6" y="${cy-3}" font-size="13" font-weight="700" fill="${p.c}">${p.n}. ${p.ti.length>11?p.ti.slice(0,10)+'…':p.ti}</text><text x="6" y="${cy+13}" font-size="11" fill="var(--mut)">${p.span}</text>`;
+  g+=`<line x1="${L}" x2="${W-R}" y1="${cy}" y2="${cy}" stroke="${p.c}" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`;
+  const placed=[],LV=[0,-1,1,-2,2,-3,3],gap=Math.min(7.5,lh/7.5);
+  E.filter(e=>e.p===p.n).sort((a,b)=>a.yr-b.yr).forEach(e=>{const xx=x(xYr(e));let lev=LV.find(l=>!placed.some(q=>q[1]===l&&Math.abs(q[0]-xx)<10));if(lev===undefined)lev=0;placed.push([xx,lev]);const yy=cy+lev*gap,on=e.id===st.cur;
+   g+=`<circle class="d" data-id="${e.id}" cx="${xx}" cy="${yy}" r="${on?7.5:4.6}" fill="${on?'var(--card)':p.c}" stroke="${p.c}" stroke-width="${on?4:1.5}"><title>${e.y} ${esc(e.ti)}</title></circle>`});
+ });
+ const ce=EV[st.cur],cx=x(xYr(ce));
+ g+=`<line x1="${cx}" x2="${cx}" y1="${top-4}" y2="${H-24}" stroke="${PC(ce.p)}" stroke-dasharray="3 3"/>`;
+ s.innerHTML=g;
+}
+/* 중단원별 연표: 해당 시기만 확대 */
+function renderLanePart(s,W,H){
+ const p=PARTS[st.part-1],evs=E.filter(e=>e.p===p.n).sort((a,b)=>a.yr-b.yr);
+ const a0=Math.floor(Math.min(...evs.map(e=>e.yr)))-1,a1=Math.ceil(Math.max(...evs.map(e=>e.yr)))+1;
+ $('#laneSub').textContent=`${p.n}. ${p.ti} · ${a0+1}~${a1-1}년만 확대 · 점을 누르면 사건으로 이동 · ← → 키로 이동`;
+ const L=16,R=16,top=34,bot=H-48,x=y=>L+(y-a0)/(a1-a0)*(W-L-R);
+ const steps=[1,2,5,10,20],step=steps.find(k=>(W-L-R)/((a1-a0)/k)>=46)||20;
+ let g='';
+ (ERAS[p.n]||[]).forEach(([a,b,t],k)=>{const xa=x(Math.max(a,a0)),xb=x(Math.min(b,a1));if(xb<=xa)return;
+  g+=`<rect x="${xa}" y="${top-6}" width="${xb-xa}" height="${bot-top+12}" fill="${k%2?'var(--tag)':p.c}" fill-opacity="${k%2?.9:.06}"/>`;
+  const fs=W<520?11:12.5,fit=t.length*fs*.95<xb-xa-8;
+  g+=`<text x="${(xa+xb)/2}" y="${top-12}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${p.c}">${fit?t:(xb-xa>40?t.slice(0,Math.max(2,Math.floor((xb-xa-8)/(fs*.95))-1))+'…':'')}</text>`});
+ for(let y=Math.ceil(a0/step)*step;y<=a1;y+=step){g+=`<line x1="${x(y)}" x2="${x(y)}" y1="${top-6}" y2="${bot+6}" stroke="var(--line)"/><text x="${x(y)}" y="${H-8}" font-size="${W<520?10.5:12}" text-anchor="middle" fill="var(--mut)">${y}</text>`}
+ const cy=(top+bot)/2;
+ g+=`<line x1="${L}" x2="${W-R}" y1="${cy}" y2="${cy}" stroke="${p.c}" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>`;
+ const placed=[],LV=[0,-1,1,-2,2,-3,3,-4,4,-5,5],gap=Math.min(13,(bot-top)/11),rr=W<520?5:6.2;
+ let sel=null;
+ evs.forEach(e=>{const xx=x(xYr(e));let lev=LV.find(l=>!placed.some(q=>q[1]===l&&Math.abs(q[0]-xx)<rr*2.3));if(lev===undefined)lev=0;placed.push([xx,lev]);const yy=cy+lev*gap,on=e.id===st.cur;if(on)sel=[xx,yy,e];
+  g+=`<circle class="d" data-id="${e.id}" cx="${xx}" cy="${yy}" r="${on?rr+3:rr}" fill="${on?'var(--card)':p.c}" stroke="${p.c}" stroke-width="${on?4:1.5}"><title>${e.y} ${esc(e.ti)}</title></circle>`});
+ if(sel){const [sx,sy,e]=sel,t=`${e.y} ${e.ti}`,tw=Math.min(t.length*12.5+20,W-20),bx=Math.min(Math.max(sx-tw/2,10),W-10-tw);
+  g+=`<line x1="${sx}" x2="${sx}" y1="${sy+rr+3}" y2="${bot+4}" stroke="${p.c}" stroke-dasharray="3 3"/><rect x="${bx}" y="${bot+4}" width="${tw}" height="22" rx="11" fill="${p.c}"/><text x="${bx+tw/2}" y="${bot+19.5}" font-size="12.5" font-weight="700" text-anchor="middle" fill="#fff">${esc(t.length>Math.floor((tw-20)/12.5)?t.slice(0,Math.floor((tw-20)/12.5)-1)+'…':t)}</text>`}
+ s.innerHTML=g;
+}
+const laneRO=new ResizeObserver(()=>renderLane());laneRO.observe($('#lane'));
+let mapW=0;const mapRO=new ResizeObserver(()=>{const w=$('#fig').clientWidth;if(Math.abs(w-mapW)>2){mapW=w;renderMap()}});mapRO.observe($('#fig'));
+$('#laneSvg').addEventListener('click',ev=>{const d=ev.target.closest('.d');if(d)select(d.dataset.id)});
+$('#laneSvg').addEventListener('mousemove',ev=>{const d=ev.target.closest('.d'),tp=$('#tip');if(!d){tp.style.display='none';return}const e=EV[d.dataset.id],r=$('#lane').getBoundingClientRect();tp.textContent=e.y+' '+e.ti;tp.style.left=Math.min(Math.max(ev.clientX-r.left,90),r.width-90)+'px';tp.style.top=(ev.clientY-r.top)+'px';tp.style.display='block'});
+$('#laneSvg').addEventListener('mouseleave',()=>$('#tip').style.display='none');
+
+/* 가운데 보기 */
+function setVT(){document.querySelectorAll('.vt button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.view))}
+document.querySelector('.vt').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;st.view=b.dataset.v;st.hl=null;setVT();renderView();save()});
+function renderView(){
+ const v=$('#view'),L=list();
+ if(st.view==='cards'){
+  const ts=[...new Set(L.map(e=>e.t))];
+  v.innerHTML=ts.map(t=>{const T=TOPICS[t],c=PC(T.p);const evs=L.filter(e=>e.t===t);
+   return `<div class="tg" style="--c:${c}"><div class="tg-h"><div class="tg-n" style="background:${c}"><small>주제</small><b>${t}</b></div><div><h3>${T.ti}${T.pre?` <small style="font-weight:400;color:var(--mut)">(${T.pre})</small>`:''}</h3><p>핵심 질문 · ${esc(T.q)} <span style="white-space:nowrap">(${T.pg}쪽)</span></p></div></div>
+   <div class="cards">${evs.map(e=>`<button class="cd ${e.id===st.cur?'on':''}" data-id="${e.id}" style="--c:${c}"><span class="y">${esc(e.y)}</span><span class="t">${esc(e.ti)}</span><span class="th dot" style="background:${TH[e.th].col}" title="${TH[e.th].ti}"></span></button>`).join('')}</div>
+   ${T.extra?`<p class="xt">${T.extra}</p>`:''}</div>`}).join('')+`<p class="xt">카드 오른쪽 위 점의 색은 분야를 뜻합니다: ${THEMES.map(t=>`<span style="white-space:nowrap"><span class="dot" style="display:inline-block;background:${TH[t.k].col}"></span> ${t.ti}</span>`).join(' · ')}</p>`;
+ }else if(st.view==='themes'){
+  const ps=st.part>0?[PARTS[st.part-1]]:PARTS;
+  v.innerHTML=`<p style="margin:0 0 10px;font-size:14px;color:var(--mut)">연표의 사건을 여섯 분야로 묶었습니다. 같은 줄을 왼쪽에서 오른쪽으로 읽으면 한 분야의 흐름이 보입니다.</p>
+  <div class="thm" style="--n:${ps.length}"><div class="hh" style="color:var(--ink)">분야</div>${ps.map(p=>`<div class="hh" style="background:${p.c}">${p.n}. ${p.ti}</div>`).join('')}
+  ${THEMES.map(t=>`<div class="rh"><h4><span class="dot" style="display:inline-block;background:${TH[t.k].col}"></span> ${t.ti}</h4><p>${t.d}</p></div>`+ps.map(p=>`<div class="cell" data-l="${p.n}. ${p.ti}">${E.filter(e=>e.p===p.n&&e.th===t.k).sort((a,b)=>a.yr-b.yr).map(e=>`<button class="tc ${e.id===st.cur?'on':''}" data-id="${e.id}" style="--c:${p.c}"><b>${esc(e.y)}</b>${esc(e.ti)}</button>`).join('')}</div>`).join('')).join('')}</div>`;
+ }else{
+  const ids=new Set(L.map(e=>e.id));
+  const ps=PEOPLE.filter(p=>p[2].some(d=>ids.has(d[1])));
+  v.innerHTML=`<p style="margin:0 0 10px;font-size:14px;color:var(--mut)">교과서에 이름이 나오는 인물 ${ps.length}명입니다. 한 일을 누르면 그 사건으로 이동합니다.</p><div class="ppl">${ps.map(([n,d,deeds])=>`<div class="pc ${st.hl===n?'hl':''}" id="pp-${PEOPLE.findIndex(p=>p[0]===n)}"><h4>${esc(n)}</h4><p>${esc(d)}</p><ol>${deeds.slice().sort((a,b)=>EV[a[1]].yr-EV[b[1]].yr).map(([t,id])=>`<li><button data-id="${id}" style="--c:${PC(EV[id].p)}"><b>${esc(EV[id].y)}</b><span>${esc(t)}</span></button></li>`).join('')}</ol></div>`).join('')}</div>`;
+ }
+}
+$('#view').addEventListener('click',ev=>{const b=ev.target.closest('[data-id]');if(b)select(b.dataset.id)});
+
+/* 지도 */
+const TY={c:['중심지·수도','sq'],b:['전투·충돌·사건 현장','st'],e:['관련 장소','ci'],i:['섬·영토','di'],s:['보충 위치(교과서 외)','ho']};
+const pathCache={};
+function landPath(v,pr){if(pathCache[v])return pathCache[v];const out={k:'',o:''};
+ for(const id in GEO){for(const r of GEO[id]){const d='M'+r.split(' ').map(p=>{const [a,b]=p.split(',').map(Number);const q=pr(a,b);return q[0].toFixed(1)+','+q[1].toFixed(1)}).join('L')+'Z';if(id==='410'||id==='408')out.k+=d;else out.o+=d}}
+ return pathCache[v]=out}
+function renderMap(){
+ const e=EV[st.cur],m=e.map,[x0,y0,x1,y1,vn]=VIEWS[m.v],c=PC(e.p);
+ const k=Math.cos((y0+y1)/2*Math.PI/180),S=100,W=(x1-x0)*k*S,H=(y1-y0)*S;
+ const pr=(lo,la)=>[(lo-x0)*k*S,(y1-la)*S];const P=q=>typeof q[0]==='string'?pr(PL[q[0]][0],PL[q[0]][1]):pr(q[0],q[1]);
+ $('#fig').style.setProperty('--ar',(W/H).toFixed(3));
+ const fw=$('#fig').clientWidth||360,fh=$('#fig').clientHeight||fw*H/W,ppu=Math.min(fw/W,fh/H),u=4/ppu,fs=12.5/ppu;
+ const tw=t=>String(t).length*fs*.93;
+ const land=landPath(m.v,pr);let g=`<defs>${['#b8323f','#2f5fa8','#2b7a4b','#1d5fb0','#6a4593','#c26a12','#17708f','#555','#888'].map(col=>`<marker id="ar${col.slice(1)}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${col}"/></marker>`).join('')}</defs>`;
+ g+=`<rect width="${W}" height="${H}" fill="var(--sea)"/>`;
+ g+=`<path d="${land.o}" fill="var(--land)" stroke="var(--bord)" stroke-width="${u*.18}" stroke-linejoin="round"/><path d="${land.k}" fill="var(--kor)" stroke="var(--bord)" stroke-width="${u*.22}" stroke-linejoin="round"/>`;
+ if(m.v==='gh')g+=`<path d="M${GANGHWA.map(q=>pr(q[0],q[1]).map(n=>n.toFixed(1)).join(',')).join('L')}Z" fill="var(--kor)" stroke="var(--bord)" stroke-width="${u*.22}"/><path d="M${[[126.556,37.57],[126.556,37.76],[126.63,37.73],[126.72,37.645],[126.85,37.585],[127.05,37.53]].map(q=>pr(q[0],q[1]).map(n=>n.toFixed(1)).join(',')).join('L')}" fill="none" stroke="var(--sea)" stroke-width="${u*1.6}" stroke-linecap="round" stroke-linejoin="round"/><text x="${pr(126.78,37.6)[0]}" y="${pr(126.78,37.6)[1]+fs*1.4}" font-size="${fs*.85}" fill="var(--mut)" font-style="italic">한강</text>`;
+ const used=new Set();
+ (m.ln||[]).forEach(n=>{const l=LINES[n],pts=l.p.map(P);g+=`<polyline points="${pts.map(q=>q.join(',')).join(' ')}" fill="none" stroke="${l.c}" stroke-width="${u*(l.w?.55:.45)}" ${l.d?`stroke-dasharray="${u*1.4} ${u*.9}"`:''}/>`;const q=l.end?pts[pts.length-1]:pts[0];g+=`<text x="${l.end?q[0]-u:q[0]+u}" y="${q[1]-u*1.6}" text-anchor="${l.end?'end':'start'}" font-size="${fs*.8}" font-weight="700" fill="${l.c}" paint-order="stroke" stroke="var(--sea)" stroke-width="${u*.6}">${l.l}</text>`});
+ (m.r||[]).forEach(r=>{const pts=r.p.map(P);const col=r.c||c;g+=`<polyline points="${pts.map(q=>q.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="${u*.55}" stroke-linecap="round" stroke-linejoin="round" ${r.d?`stroke-dasharray="${u*1.2} ${u*.8}"`:''} marker-end="url(#ar${col.slice(1)})"/>`;
+  if(r.l&&m.v!=='gh'){const a=pts[Math.floor((pts.length-1)/2)],b=pts[Math.ceil((pts.length-1)/2)]||a;let mx=(a[0]+b[0])/2+u*1.2;const my=(a[1]+b[1])/2-u;mx=Math.min(Math.max(mx,u),W-tw(r.l)*.8-u);g+=`<text x="${mx}" y="${my}" font-size="${fs*.78}" font-weight="700" fill="${col}" paint-order="stroke" stroke="var(--sea)" stroke-width="${u*.7}">${esc(r.l)}</text>`}});
+ if(m.b){const mx=Math.max(...m.b.map(b=>b[3]));m.b.forEach(([n,lo,la,v])=>{const [X,Y]=pr(lo,la),rr=(7+Math.sqrt(v/mx)*15)/ppu;g+=`<circle cx="${X}" cy="${Y}" r="${rr}" fill="${c}" fill-opacity=".55" stroke="${c}" stroke-width="${u*.25}"/><text x="${X}" y="${Y+fs*.35}" font-size="${fs*.95}" font-weight="900" text-anchor="middle" fill="#fff">${v}</text><text x="${X}" y="${Y+rr+fs*.95}" font-size="${fs*.75}" text-anchor="middle" fill="var(--ink)" paint-order="stroke" stroke="var(--kor)" stroke-width="${u*.5}">${n}</text>`});used.add('bub')}
+ (m.m||[]).forEach(([n,t,lab])=>{const p=PL[n],[X,Y]=pr(p[0],p[1]),r=u*1.05,col=t==='s'?'var(--mut)':t==='e'?'var(--ink)':c;used.add(t);
+  if(t==='c')g+=`<rect x="${X-r}" y="${Y-r}" width="${r*2}" height="${r*2}" fill="${c}" stroke="#fff" stroke-width="${u*.3}"/>`;
+  else if(t==='b'){const pts=[];for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,rr=i%2?r*.6:r*1.55;pts.push((X+Math.cos(a)*rr).toFixed(1)+','+(Y+Math.sin(a)*rr).toFixed(1))}g+=`<polygon points="${pts.join(' ')}" fill="#e0453a" stroke="#fff" stroke-width="${u*.25}"/>`}
+  else if(t==='i')g+=`<path d="M${X},${Y-r*1.4}L${X+r*1.2},${Y}L${X},${Y+r*1.4}L${X-r*1.2},${Y}Z" fill="${c}" stroke="#fff" stroke-width="${u*.3}"/>`;
+  else if(t==='s')g+=`<circle cx="${X}" cy="${Y}" r="${r}" fill="var(--card)" stroke="var(--mut)" stroke-width="${u*.4}" stroke-dasharray="${u*.5} ${u*.35}"/>`;
+  else g+=`<circle cx="${X}" cy="${Y}" r="${r*.85}" fill="var(--card)" stroke="var(--ink)" stroke-width="${u*.45}"/>`;
+  const lb=lab||n;let a=p[2]||'r';if(a==='r'&&X+r*1.9+tw(lb)>W)a='l';else if(a==='l'&&X-r*1.9-tw(lb)<0)a='r';else if((a==='t'||a==='b')&&(X+tw(lb)/2>W))a='l';else if((a==='t'||a==='b')&&(X-tw(lb)/2<0))a='r';
+  const lx=a==='l'?X-r*1.9:a==='r'?X+r*1.9:X,ly=a==='t'?Y-r*2:a==='b'?Y+r*2+fs*.8:Y+fs*.36,anc=a==='l'?'end':a==='r'?'start':'middle';
+  g+=`<text x="${lx}" y="${ly}" font-size="${fs}" font-weight="700" text-anchor="${anc}" fill="var(--ink)" paint-order="stroke" stroke="var(--card)" stroke-width="${u*.75}" stroke-linejoin="round">${esc(lb)}</text>`});
+ g+=`<text x="${W-u*1.5}" y="${H-u*1.5}" font-size="${fs*.8}" text-anchor="end" fill="var(--mut)">${vn}</text>`;
+ const svg=$('#map');svg.setAttribute('viewBox',`0 0 ${W.toFixed(1)} ${H.toFixed(1)}`);svg.setAttribute('aria-label',`${vn} 지도: ${e.ti}`);svg.innerHTML=g;
+ $('#mapSub').textContent=`${e.y} · ${e.ti}`;
+ const ic={sq:`<span style="width:11px;height:11px;background:${c}"></span>`,st:`<span style="color:#e0453a;font-size:15px;line-height:1">★</span>`,ci:`<span style="width:11px;height:11px;border-radius:50%;border:2px solid var(--ink)"></span>`,di:`<span style="width:10px;height:10px;background:${c};transform:rotate(45deg)"></span>`,ho:`<span style="width:11px;height:11px;border-radius:50%;border:2px dashed var(--mut)"></span>`};
+ let lg=[...used].filter(t=>TY[t]).map(t=>`<span>${ic[TY[t][1]]}${TY[t][0]}</span>`);
+ if(used.has('bub'))lg.push(`<span><span style="width:12px;height:12px;border-radius:50%;background:${c};opacity:.6"></span>원 크기 = 시위 횟수</span>`);
+ (m.r||[]).filter(r=>r.l).forEach(r=>lg.push(`<span><span style="width:18px;height:3px;background:${r.c||c}"></span>${esc(r.l)}</span>`));
+ (m.ln||[]).forEach(n=>lg.push(`<span><span style="width:18px;height:0;border-top:3px ${LINES[n].d?'dashed':'solid'} ${LINES[n].c}"></span>${LINES[n].l}</span>`));
+ $('#lg').innerHTML=lg.join('');
+ $('#cap').textContent=m.cap||`${e.y}년 '${e.ti}'과(와) 관련된 장소를 표시했습니다.`;
+}
+
+/* 검색 */
+let hits=[],hi=0;
+function search(){const q=$('#q').value.trim(),r=$('#res');if(!q){r.style.display='none';return}
+ const lq=q.toLowerCase();
+ const evs=E.filter(e=>(e.y+' '+e.ti+' '+e.k+' '+e.s.join(' ')).toLowerCase().includes(lq)).slice(0,12).map(e=>({t:'e',id:e.id,h:`<b>${esc(e.y)}</b> ${esc(e.ti)} <small>· ${e.p}. ${PARTS[e.p-1].ti}</small>`}));
+ const ps=PEOPLE.filter(p=>p[0].includes(q)).slice(0,6).map(p=>({t:'p',id:p[0],h:`<b>인물</b> ${esc(p[0])} <small>· ${esc(p[1])}</small>`}));
+ hits=[...ps,...evs];hi=0;
+ r.innerHTML=hits.length?hits.map((h,i)=>`<button role="option" class="${i===0?'on':''}" data-i="${i}">${h.h}</button>`).join(''):`<button disabled>검색 결과가 없습니다</button>`;r.style.display='block'}
+function pick(i){const h=hits[i];if(!h)return;$('#res').style.display='none';$('#q').value='';
+ if(h.t==='e')select(h.id);else{st.view='people';st.hl=h.id;st.part=0;const first=PEOPLE.find(p=>p[0]===h.id)[2][0][1];select(first);setVT();setTimeout(()=>{const el=document.getElementById('pp-'+PEOPLE.findIndex(p=>p[0]===h.id));el&&el.scrollIntoView({behavior:'smooth',block:'center'})},50)}}
+$('#q').addEventListener('input',search);
+$('#q').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();pick(hi)}else if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();hi=(hi+(ev.key==='ArrowDown'?1:-1)+hits.length)%Math.max(hits.length,1);document.querySelectorAll('#res button').forEach((b,i)=>b.classList.toggle('on',i===hi))}else if(ev.key==='Escape'){$('#res').style.display='none'}});
+$('#res').addEventListener('click',ev=>{const b=ev.target.closest('[data-i]');if(b)pick(+b.dataset.i)});
+document.addEventListener('click',ev=>{if(!ev.target.closest('.srch'))$('#res').style.display='none'});
+document.addEventListener('keydown',ev=>{if(ev.target.closest('input')||st.part===-1)return;if(ev.key==='ArrowRight'){ev.preventDefault();step(1)}if(ev.key==='ArrowLeft'){ev.preventDefault();step(-1)}});
+
+
+/* 들어가며: 배우는 목적 + 수능 분석 */
+function goEv(id){const e=EV[id];st.part=e.p;st.cur=id;st.tab='ov';st.view='cards';render();scrollTo({top:0})}
+function renderIntro(){
+ const qs=EXAM.q,pts=n=>EXAM.pts[n],modern=qs.reduce((a,q)=>a+pts(q.n),0),total=Object.values(EXAM.pts).reduce((a,b)=>a+b,0);
+ const byP=PARTS.map(p=>qs.filter(q=>q.p===p.n).sort((a,b)=>a.n-b.n));
+ const strip=Array.from({length:20},(_,i)=>{const n=i+1,q=qs.find(x=>x.n===n);return q?`<button class="sq" data-ev="${q.ev}" style="background:${PC(q.p)}" title="${n}번 · ${esc(q.so)} → 영역 ${q.p}"><b>${n}</b><small>${q.p}</small></button>`:`<span class="sq pre" title="${n}번 · ${EXAM.pre[i][1]}"><b>${n}</b><small>전근대</small></span>`}).join('');
+ $('#intro').innerHTML=`
+ <div class="in-hero"><div><h2>왜 한국 근·현대사를 배울까?</h2><p>근·현대사는 우리가 지금 살고 있는 나라와 사회가 어떻게 만들어졌는지를 다룹니다. 개항(1876)에서 오늘날까지 150년 남짓한 이야기 속에서 우리 헌법, 민주주의, 분단과 같은 오늘의 모습이 생겨났습니다.</p></div></div>
+ <section class="what">
+  <h3 class="in-sub" style="margin-top:4px">한국 근·현대사란 무엇일까?</h3>
+  <div class="wd">
+   <div class="wdc"><div class="hj">近代</div><b>근대 = 가까울 근(近) + 시대 대(代)</b><p>'지금과 가까운 시대'라는 뜻이에요. 우리 역사에서는 보통 <strong>1876년 개항</strong> 무렵부터 <strong>1945년 광복</strong>까지를 말해요. 나라의 문이 열리고, 신분제가 무너지고, 전기·철도·학교 같은 새로운 문물이 들어온 시기예요.</p></div>
+   <div class="wdc"><div class="hj">現代</div><b>현대 = 나타날 현(現) + 시대 대(代)</b><p>'지금 눈앞에 있는 시대'라는 뜻이에요. <strong>1945년 광복 이후부터 오늘</strong>까지예요. 대한민국 정부가 세워지고, 전쟁과 분단을 겪고, 경제 성장과 민주화를 이뤄 낸 시기예요. 여러분도 지금 현대사 속에 살고 있어요.</p></div>
+   <div class="wdc eq"><b>그래서 한국 근·현대사는</b><p class="eqs">개항(1876) → 오늘<br><span>약 150년</span></p><p>우리 할아버지의 할아버지 세대부터 지금의 우리까지, <strong>지금 우리가 사는 나라와 사회가 만들어진 이야기</strong>예요.</p></div>
+  </div>
+  <div class="scale">
+   <p class="sc-t">우리 역사 전체(약 4,400년) 가운데 근·현대사는 오른쪽 끝의 아주 짧은 부분이에요.</p>
+   <div class="bar">${[['고조선과 여러 나라',-2333,-57,'#c9bfae'],['삼국·남북국',-57,918,'#b9ae9a'],['고려',918,1392,'#a99d87'],['조선',1392,1876,'#968a73'],['근대',1876,1945,'var(--p1)'],['현대',1945,2026,'var(--p3)']].map(([t,a,b,c])=>`<div style="flex:${b-a} 0 0;background:${c}" title="${t}"></div>`).join('')}</div>
+   <div class="bl"><span style="left:0">기원전 2333</span><span style="left:${(918+2333)/4359*100}%">918 고려</span><span style="left:${(1392+2333)/4359*100}%">1392 조선</span><span class="r">1876 근대 · 1945 현대 ▲</span></div>
+   <div class="zoom"><div class="zc" style="--c:var(--p1)"><i>근대</i>1876~1945 · 약 70년<small>개항 → 근대 국가 수립 노력 → 국권 상실 → 독립운동 → 광복</small></div><div class="zc" style="--c:var(--p3)"><i>현대</i>1945~지금 · 약 80년<small>정부 수립 → 6·25 전쟁 → 경제 성장 → 민주화 → 평화 통일의 과제</small></div></div>
+  </div>
+  <div class="chg"><h4>근·현대사 150년 동안 무엇이 바뀌었을까? 한눈에 보기</h4>
+   <div class="cg">${[['누가 나라의 주인인가','왕이 다스리는 나라','국민이 주인인 민주 공화국'],['사람들 사이의 관계','양반·상민·노비로 나뉜 신분 사회','모든 사람이 평등한 사회'],['생활 모습','등잔불, 걸어서 이동, 서당','전기, 철도와 자동차, 학교'],['나라의 상황','외세의 침략과 식민지','독립 국가, 그러나 남북 분단']].map(([k,a,b])=>`<div class="cr"><b>${k}</b><span class="a">${a}</span><span class="ar">→</span><span class="b">${b}</span></div>`).join('')}</div></div>
+  <p class="xt">근대가 언제 시작되는지는 학자마다 생각이 조금씩 달라요. 이 웹앱은 교과서 흐름에 맞춰 개항(1876)을 근대의 출발점으로, 그 직전 흥선 대원군 시기(1863~)를 '도입'으로 다뤘어요.</p>
+ </section>
+ <div class="why">${WHY.map((w,i)=>`<article class="wc"><span class="wn">${i+1}</span><h3>${w.ti}</h3><p>${esc(w.tx)}</p><div class="meta">${w.ev.map(id=>`<button class="chip" data-ev="${id}" style="--c:${PC(EV[id].p)}"><span class="dot" style="background:${PC(EV[id].p)}"></span>${esc(EV[id].y)} ${esc(EV[id].ti)}</button>`).join('')}</div></article>`).join('')}</div>
+ <h3 class="in-sub">교과서 네 중단원의 학습 목표</h3>
+ <div class="goals">${PARTS.map(p=>`<button class="gl" data-part="${p.n}" style="--c:${p.c}"><i>${p.n}</i><span><b>${p.ti}</b>${esc(p.goal)}</span></button>`).join('')}</div>
+ <div class="exam">
+  <div class="ex-h"><div><h2>2027학년도 수능 한국사, 20문항 중 <em>14문항</em>이 근·현대사</h2><p>7번부터 20번까지가 모두 근·현대사 문항입니다. 배점으로 보면 50점 중 <b>${modern}점(${Math.round(modern/total*100)}%)</b>이 근·현대사에서 나왔습니다. 칸을 누르면 관련 사건으로 이동합니다.</p></div>
+   <div class="big"><b>14</b><span>/20 문항</span><small>${modern}점 / ${total}점</small></div></div>
+  <div class="strip">${strip}</div>
+  <div class="lgd"><span><i style="background:var(--line)"></i>1~6번 전근대(선사~조선 후기)</span>${PARTS.map(p=>`<span><i style="background:${p.c}"></i>영역 ${p.n}. ${p.ti}</span>`).join('')}</div>
+  <h3 class="in-sub">7~20번 문항이 이 웹앱의 어느 영역에 들어가는지</h3>
+  <div class="qgrid">${byP.map((arr,k)=>{const p=PARTS[k];return `<div class="qcol" style="--c:${p.c}"><div class="qh"><i>${p.n}</i><b>${p.ti}</b><span>${arr.length}문항</span></div>${arr.map(q=>`<button class="qc" data-ev="${q.ev}"><div class="qt"><b>${q.n}번</b><span>${pts(q.n)}점</span><span>주제 ${q.t}</span></div><h4>${esc(q.so)} <small>${esc(q.y)}</small></h4><p class="cl">단서: ${esc(q.cl)}</p><p class="ak">묻는 것: ${esc(q.ask)}<br>정답: <b>${esc(q.ans)}</b></p><span class="go">웹앱에서 「${esc(EV[q.ev].ti)}」 보기 →</span></button>`).join('')}</div>`}).join('')}</div>
+  <p class="xt">문항 분류와 정답은 시험지 내용을 바탕으로 한 풀이이며, 한국교육과정평가원 공식 정답표로 한 번 더 확인해 주세요. 문항의 저작권은 한국교육과정평가원에 있습니다.</p>
+ </div>`;
+}
+$('#intro').addEventListener('click',ev=>{const b=ev.target.closest('[data-ev]');if(b){goEv(b.dataset.ev);return}const g=ev.target.closest('[data-part]');if(g){st.part=+g.dataset.part;if(EV[st.cur].p!==st.part)st.cur=list()[0].id;render();scrollTo({top:0})}});
+function render(scroll){renderParts();const intro=st.part===-1;$('#intro').hidden=!intro;$('main.wrap').hidden=intro;save();
+ if(intro){renderIntro();return}
+ renderDetail();renderLane();renderView();renderMap();setVT();
+ if(scroll){const on=document.querySelector('#view .on');if(on&&st.view!=='people'){const r=on.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)on.scrollIntoView({block:'nearest',behavior:'smooth'})}}}
+render();
+}
+</script>
+</body>
+</html>
